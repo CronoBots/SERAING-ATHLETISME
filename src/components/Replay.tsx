@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { courseOf } from '../lib/courses';
+import { type Pt, courseOf, evenly, rounded } from '../lib/courses';
 import { distance, ordinal, time } from '../lib/format';
 import { doneAt, fieldOf } from '../lib/insights';
 import type { Race } from '../lib/model';
@@ -27,14 +27,8 @@ export function Replay({ race, name }: { race: Race; name: string }) {
     const ys = course.points.map((p) => p[1]);
     const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
     const k = (W - 2 * PAD) / (Math.max(...xs) - x0);
-    const pts = course.points.map(([x, y]) => [PAD + (x - x0) * k, PAD + (y - y0) * k]);
-    const height = Math.ceil((Math.max(...ys) - y0) * k + 2 * PAD);
-    const mid = (a: number[], b: number[]) => `${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2}`;
-    const d = `M${pts[0].join(' ')} ${pts.slice(1, -1).map((p, i) => `Q${p.join(' ')} ${i === pts.length - 3 ? pts[i + 2].join(' ') : mid(p, pts[i + 2])}`).join(' ')}`;
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', d);
-    const len = path.getTotalLength();
-    return { points: Array.from({ length: STEPS + 1 }, (_, i) => path.getPointAtLength((len * i) / STEPS)), line: d, H: height };
+    const line = rounded(course.points.map(([x, y]) => [PAD + (x - x0) * k, PAD + (y - y0) * k]));
+    return { points: evenly(line, STEPS), line, H: Math.ceil((Math.max(...ys) - y0) * k + 2 * PAD) };
   }, [course]);
   const last = Math.max(...field.map((x) => x.row.time!));
   const lead = field[0]?.row.time ?? 0;
@@ -71,16 +65,17 @@ export function Replay({ race, name }: { race: Race; name: string }) {
     const color = (v: string) => css.getPropertyValue(v).trim();
     g.scale(dpr, dpr);
     g.lineJoin = 'round';
-    const road = new Path2D(line);
+    const road = new Path2D();
+    for (const [x, y] of line) road.lineTo(x, y);
     g.strokeStyle = color('--fill-2');
     g.lineCap = 'round';
     g.lineWidth = course.official ? 9 : 15;
     g.stroke(road);
     // Arrivée en damier ; départ en trait, quand il est ailleurs
-    const across = (p: DOMPoint, q: DOMPoint, paint: () => void) => {
+    const across = ([x, y]: Pt, q: Pt, paint: () => void) => {
       g.save();
-      g.translate(p.x, p.y);
-      g.rotate(Math.atan2(q.y - p.y, q.x - p.x) + Math.PI / 2);
+      g.translate(x, y);
+      g.rotate(Math.atan2(q[1] - y, q[0] - x) + Math.PI / 2);
       paint();
       g.restore();
     };
@@ -96,9 +91,9 @@ export function Replay({ race, name }: { race: Race; name: string }) {
         g.fillRect(-10, -1.5, 20, 3);
       });
     const dot = (own: number, r: number, fill: string, ring?: string) => {
-      const p = points[Math.round(doneAt(t, own) * STEPS)];
+      const [x, y] = points[Math.round(doneAt(t, own) * STEPS)];
       g.beginPath();
-      g.arc(p.x, p.y, r, 0, 7);
+      g.arc(x, y, r, 0, 7);
       g.fillStyle = fill;
       g.fill();
       if (ring) {

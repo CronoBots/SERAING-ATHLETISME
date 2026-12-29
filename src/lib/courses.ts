@@ -2,7 +2,7 @@
  * Parcours officiels, redessinés à la main d'après les plans publiés par les clubs organisateurs.
  * Coordonnées en pixels du plan. Une course se reconnaît à sa distance officielle : elle donne les boucles et les tours.
  */
-type Pt = [number, number];
+export type Pt = [number, number];
 export type Course = { points: Pt[]; laps: string; source: string; official: true } | { points: Pt[]; official: false };
 
 interface Plan {
@@ -86,3 +86,41 @@ export function courseOf(compId: string, meters: number | null): Course {
 }
 
 export const lengthOf = (pts: Pt[]) => pts.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - pts[i][0], y - pts[i][1]), 0);
+
+/** Coins arrondis : chaque sommet devient une petite courbe entre les milieux de ses deux côtés. */
+export function rounded(pts: Pt[], steps = 6): Pt[] {
+  const out: Pt[] = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = out[out.length - 1];
+    const [b, n] = [pts[i], pts[i + 1]];
+    const c: Pt = i === pts.length - 2 ? n : [(b[0] + n[0]) / 2, (b[1] + n[1]) / 2];
+    for (let k = 1; k <= steps; k++) {
+      const [t, u] = [k / steps, 1 - k / steps];
+      out.push([u * u * a[0] + 2 * u * t * b[0] + t * t * c[0], u * u * a[1] + 2 * u * t * b[1] + t * t * c[1]]);
+    }
+  }
+  return out;
+}
+
+/** `n` + 1 points à distance égale le long du tracé, en un seul passage (getPointAtLength fige le téléphone sur cinq tours). */
+export function evenly(pts: Pt[], n: number): Pt[] {
+  const total = lengthOf(pts);
+  const out: Pt[] = [];
+  let i = 0;
+  let before = 0;
+  for (let k = 0; k <= n; k++) {
+    const want = (total * k) / n;
+    for (;;) {
+      const [a, b] = [pts[i], pts[i + 1]];
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (before + d >= want || i === pts.length - 2) {
+        const f = d ? Math.min(1, (want - before) / d) : 1;
+        out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+        break;
+      }
+      before += d;
+      i++;
+    }
+  }
+  return out;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLANS, courseOf, lengthOf } from '../src/lib/courses.ts';
+import { PLANS, courseOf, evenly, lengthOf, rounded } from '../src/lib/courses.ts';
 
 const [seraing, spa] = Object.keys(PLANS);
 
@@ -22,5 +22,16 @@ describe('Parcours officiels', () => {
     const scales = Object.keys(plan.runs).map((m) => lengthOf(courseOf(id, Number(m)).points) / Number(m));
     const mean = scales.reduce((a, b) => a + b, 0) / scales.length;
     for (const s of scales) expect(Math.abs(s / mean - 1)).toBeLessThan(0.15);
+  });
+
+  it('répartit les points à distance égale, vite, même sur cinq tours', () => {
+    const line = rounded(courseOf(seraing, 8150).points);
+    const t = performance.now();
+    const pts = evenly(line, 1500);
+    expect(performance.now() - t).toBeLessThan(50);
+    expect(pts).toHaveLength(1501);
+    expect([pts[0], pts[1500].map(Math.round)]).toEqual([line[0], line[line.length - 1]]);
+    const step = lengthOf(line) / 1500;
+    expect(Math.max(...pts.slice(1).map(([x, y], i) => Math.hypot(x - pts[i][0], y - pts[i][1])))).toBeLessThanOrEqual(step + 1e-6);
   });
 });
