@@ -5,6 +5,7 @@ L'application gratuite des athlètes de **Seraing Athlétisme** et de leurs fami
 - **Accueil** : à ne pas manquer, prochain cross avec le compte à rebours, derniers résultats, fiches des athlètes suivis.
 - **Agenda** : calendrier du mois, cross et compétitions en salle, entraînements du groupe suivi, sac à préparer, export vers le calendrier du téléphone.
 - **Résultats** : ceux des athlètes suivis ou de tout le club ; classement complet de chaque course, par catégorie, avec recherche.
+- **Course d'un athlète** : place, allure, écarts, arrivée, répartition des temps, autres courses, image à partager, d'après les résultats officiels.
 - **Athlète** : chiffres clés, palmarès, progression, objectifs en secondes, course rejouée (simulation, sur le vrai parcours quand l'organisateur publie son plan), bilan de saison à partager en image, adversaires réguliers. Activités GPS importées de Strava ou d'une montre (GPX, TCX) : trace, allure, tronçons, meilleurs efforts. La photo et les traces restent sur le téléphone.
 - **Club** : bilan et podiums de la saison, athlètes, records, secrétariat, liens.
 

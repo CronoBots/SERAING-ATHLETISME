@@ -120,7 +120,7 @@ export const Trend = ({ value }: { value: number }) => (
 );
 
 /** Le résultat d'une course : place dans la catégorie, temps, écart avec la première place. */
-export function RaceLine({ race, who, athlete, showEvent = true }: { race: Race; who?: ReactNode; athlete?: Athlete; showEvent?: boolean }) {
+export function RaceLine({ race, who, athlete, open = athlete?.id, showEvent = true }: { race: Race; who?: ReactNode; athlete?: Athlete; /** Athlète dont la page de course s'ouvre ; sinon, le classement. */ open?: string; showEvent?: boolean }) {
   const trend = athlete ? trendOf(athlete, race) : null;
   const sub = [
     who && showEvent ? race.event.title : null,
@@ -129,7 +129,7 @@ export function RaceLine({ race, who, athlete, showEvent = true }: { race: Race;
     race.distance && race.time && !race.row.status ? pace(race.time, race.distance) : null,
   ].filter(Boolean);
   return (
-    <button type="button" className="row race-line" onClick={() => navigate(`/course/${race.comp.id}/${race.event.id}`)}>
+    <button type="button" className="row race-line" onClick={() => navigate(`${open ? `/performance/${open}` : '/course'}/${race.comp.id}/${race.event.id}`)}>
       <PlaceLabel place={race.place} of={race.of} />
       <span className="row-body">
         <span className="row-title">{who ?? race.event.title}</span>

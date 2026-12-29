@@ -109,3 +109,38 @@ export function medalTable(athletes: Athlete[], season: string): { athlete: Athl
 
 /** Position de chacun quand le premier franchit la ligne, à allure régulière : part de la course déjà faite. */
 export const doneAt = (t: number, own: number) => Math.min(1, t / own);
+
+/** Les arrivées juste devant et juste derrière, l'athlète compris. */
+export function aroundOf(race: Race, n = 2): { row: ResultRow; pos: number; diff: number | null }[] {
+  const field = fieldOf(race);
+  const i = field.findIndex((x) => x.row === race.row);
+  if (i < 0) return [];
+  // Près d'un bout du classement, on complète de l'autre côté
+  const from = Math.max(0, Math.min(i - n, field.length - 2 * n - 1));
+  return field.slice(from, from + 2 * n + 1).map((x) => ({ ...x, diff: x.row.time != null && race.time != null ? x.row.time - race.time : null }));
+}
+
+export interface Bin {
+  from: number;
+  to: number;
+  count: number;
+  mine: boolean;
+}
+/** Nombre d'arrivées par tranche de temps ronde : 5, 10, 15, 30 secondes ou plus. */
+export function binsOf(race: Race, max = 14): Bin[] {
+  const times = fieldOf(race).map((x) => x.row.time).filter((t): t is number => t != null);
+  if (race.time == null || times.length < 5) return [];
+  const [lo, hi] = [Math.min(...times), Math.max(...times)];
+  const size = [5, 10, 15, 30, 60, 120, 300].find((s) => Math.floor(hi / s) - Math.floor(lo / s) < max) ?? 600;
+  const first = Math.floor(lo / size);
+  const bins = Array.from({ length: Math.floor(hi / size) - first + 1 }, (_, i): Bin => ({ from: (first + i) * size, to: (first + i + 1) * size, count: 0, mine: false }));
+  for (const t of times) bins[Math.floor(t / size) - first].count++;
+  bins[Math.floor(race.time / size) - first].mine = true;
+  return bins;
+}
+
+/** Les autres du club dans le même classement, dans l'ordre d'arrivée. */
+export const clubmatesOf = (race: Race, athletes: Athlete[], self: string) =>
+  athletes
+    .flatMap((a) => a.races.filter((r) => a.id !== self && r.comp.id === race.comp.id && r.event.id === race.event.id && r.place != null).map((r) => ({ athlete: a, race: r })))
+    .sort((x, y) => (x.race.time ?? Infinity) - (y.race.time ?? Infinity));

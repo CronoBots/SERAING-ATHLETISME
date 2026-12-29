@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLANS, courseOf, evenly, lengthOf, rounded } from '../src/lib/courses.ts';
 
-const [seraing, spa] = Object.keys(PLANS);
+const [seraing, waco, spa] = Object.keys(PLANS);
 
 describe('Parcours officiels', () => {
   it('écrit les boucles comme l’organisateur', () => {
@@ -15,6 +15,11 @@ describe('Parcours officiels', () => {
 
   it('garde un dessin quand le plan ou la distance manque', () => {
     expect([courseOf('autre', 1500).official, courseOf(spa, 1234).official, courseOf(spa, null).official]).toEqual([false, false, false]);
+  });
+
+  it('signale un parcours relevé par GPS', () => {
+    expect(courseOf(waco, 1740)).toMatchObject({ official: true, gps: true });
+    expect(courseOf(waco, 1130).official).toBe(false);
   });
 
   // Une boucle oubliée ou un point mal recopié changerait l'échelle du plan

@@ -3,6 +3,7 @@ import { LETTERING } from '../components/lettering';
 import { RUNNER } from '../components/runner';
 import { fit } from '../components/Activity';
 import { type Activity, type Sample, type Stats, dayOf, flat } from './activity';
+import type { Pt } from './courses';
 import { dayMonth, distance, ordinal, pace, plural, time } from './format';
 import type { Season } from './insights';
 import { type Athlete, type Race, catName } from './model';
@@ -74,8 +75,17 @@ export async function recapImage(a: Athlete, s: Season): Promise<Blob> {
   return new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('image'))), 'image/png'));
 }
 
-/** Activité en image (1080 × 1350) : la trace, la distance, le temps et l'allure. */
-export async function activityImage(a: Athlete, act: Activity, samples: Sample[], s: Stats, race?: Race): Promise<Blob> {
+interface Poster {
+  title: string;
+  sub: string;
+  /** Tracé à dessiner ; sans lui, `big` prend la place. */
+  points: Pt[] | null;
+  big?: [string, string];
+  cells: [string, string][];
+  source: string;
+}
+/** Affiche d'une course (1080 × 1350) : le parcours ou la place en grand, puis trois chiffres. */
+async function poster(o: Poster): Promise<Blob> {
   await Promise.all([document.fonts?.load(`800 90px ${DISPLAY}`), document.fonts?.load(`600 36px ${TEXT}`)]);
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const g = canvas.getContext('2d')!;
@@ -97,37 +107,67 @@ export async function activityImage(a: Athlete, act: Activity, samples: Sample[]
   g.scale(0.24, 0.24);
   g.fill(new Path2D(LETTERING));
   g.restore();
-  text(act.name, 70, 290, `800 84px ${DISPLAY}`, '#fff', W - 140);
-  text([a.first, dayMonth(dayOf(act.start)), race && `${ordinal(race.place!, a.sex === 'W')} sur ${race.of}`].filter(Boolean).join(' · '), 70, 346, `600 38px ${TEXT}`, '#fff', W - 140);
-  // La trace, cernée de noir pour ressortir sur le rouge
-  const box = fit(flat(samples), W - 100, 640, 30);
-  g.save();
-  g.translate(50, 400 + (640 - box.height) / 2);
-  g.lineJoin = g.lineCap = 'round';
-  for (const [w, c] of [[24, '#0b0b0c'], [11, '#fff']] as const) {
-    g.beginPath();
-    for (const [x, y] of box.points) g.lineTo(x, y);
-    g.lineWidth = w;
-    g.strokeStyle = c;
-    g.stroke();
+  text(o.title, 70, 290, `800 84px ${DISPLAY}`, '#fff', W - 140);
+  text(o.sub, 70, 346, `600 38px ${TEXT}`, '#fff', W - 140);
+  if (o.points) {
+    // La trace, cernée de noir pour ressortir sur le rouge
+    const box = fit(o.points, W - 100, 640, 30);
+    g.save();
+    g.translate(50, 400 + (640 - box.height) / 2);
+    g.lineJoin = g.lineCap = 'round';
+    for (const [w, c] of [[24, '#0b0b0c'], [11, '#fff']] as const) {
+      g.beginPath();
+      for (const [x, y] of box.points) g.lineTo(x, y);
+      g.lineWidth = w;
+      g.strokeStyle = c;
+      g.stroke();
+    }
+    g.restore();
+  } else if (o.big) {
+    text(o.big[0], 70, 800, `800 420px ${DISPLAY}`);
+    text(o.big[1], 76, 900, `600 58px ${TEXT}`);
   }
-  g.restore();
   g.fillStyle = '#0b0b0c';
   g.fillRect(0, 1080, W, H - 1080);
-  const p = Math.round(s.pace);
-  (
-    [
-      ['Distance', distance(Math.round(s.distance / 10) * 10)],
-      ['Temps', time(race?.time ?? Math.round(s.moving))],
-      ['Allure', `${Math.floor(p / 60)}:${String(p % 60).padStart(2, '0')}/km`],
-    ] as const
-  ).forEach(([l, v], i) => {
+  o.cells.forEach(([l, v], i) => {
     const x = 70 + i * 325;
     text(l, x, 1154, `500 32px ${TEXT}`, '#c9c9cf', 290);
     text(v, x, 1240, `800 82px ${DISPLAY}`, '#fff', 295);
   });
-  text(race ? 'Trace GPS · temps officiel AB Timing' : 'Trace GPS', 70, 1310, `500 26px ${TEXT}`, '#a0a0a8');
+  text(o.source, 70, 1310, `500 26px ${TEXT}`, '#a0a0a8');
   return new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('image'))), 'image/png'));
+}
+
+
+export const activityImage = (a: Athlete, act: Activity, samples: Sample[], s: Stats, race?: Race) =>
+  poster({
+    title: act.name,
+    sub: [a.first, dayMonth(dayOf(act.start)), race && `${ordinal(race.place!, a.sex === 'W')} sur ${race.of}`].filter(Boolean).join(' · '),
+    points: flat(samples),
+    cells: [
+      ['Distance', distance(Math.round(s.distance / 10) * 10)],
+      ['Temps', time(race?.time ?? Math.round(s.moving))],
+      ['Allure', pace(s.pace, 1000)],
+    ],
+    source: race ? 'Trace GPS · temps officiel AB Timing' : 'Trace GPS',
+  });
+
+export function raceImage(a: Athlete, race: Race, points: Pt[] | null) {
+  const rank = ordinal(race.place!, a.sex === 'W' && !race.relay);
+  return poster({
+    title: race.comp.title,
+    sub: [a.name, dayMonth(race.comp.date), points && `${rank} sur ${race.of}`].filter(Boolean).join(' · '),
+    points,
+    big: [rank, `sur ${race.of} · ${race.relay ? race.row.name : race.event.title}`],
+    cells: (
+      [
+        ['Distance', race.distance ? distance(race.distance) : ''],
+        ['Temps', race.time != null ? time(race.time) : ''],
+        ['Allure', race.distance && race.time ? pace(race.time, race.distance) : ''],
+      ] as [string, string][]
+    ).filter(([, v]) => v),
+    source: 'Résultats : AB Timing · results.abtiming.be',
+  });
 }
 
 /** Feuille de partage du téléphone, sinon téléchargement. */

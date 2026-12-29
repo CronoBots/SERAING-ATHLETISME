@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoData } from '../src/lib/demo.ts';
-import { doneAt, fieldOf, goalsOf, medalTable, risersOf, seasonOf, seasonRecap, soloOf, trendOf } from '../src/lib/insights.ts';
+import { aroundOf, binsOf, clubmatesOf, doneAt, fieldOf, goalsOf, medalTable, risersOf, seasonOf, seasonRecap, soloOf, trendOf } from '../src/lib/insights.ts';
 import { buildAthletes } from '../src/lib/model.ts';
 import type { Comp, CompInfo, ResultRow } from '../src/types.ts';
 
@@ -41,6 +41,15 @@ describe('Progression et objectifs', () => {
   it('rejoue la course dans l’ordre d’arrivée', () => {
     expect(fieldOf(last).map((x) => x.pos).slice(0, 3)).toEqual([1, 2, 3]);
     expect([doneAt(200, last.time!), doneAt(400, last.time!)]).toEqual([0.8, 1]);
+  });
+
+  it('décrit l’arrivée et la répartition des temps', () => {
+    expect(aroundOf(last).map((x) => [x.pos, x.diff])).toEqual([[4, -20], [5, -10], [6, 0], [7, 10], [8, 20]]);
+    const bins = binsOf(last);
+    expect(bins.reduce((n, b) => n + b.count, 0)).toBe(21);
+    expect(bins.filter((b) => b.mine)).toMatchObject([{ from: 240, to: 255 }]);
+    expect(clubmatesOf(last, [lea], lea.id)).toEqual([]);
+    expect(clubmatesOf(last, [lea], 'autre')).toHaveLength(1);
   });
 
   it('compte les podiums du club', () => {

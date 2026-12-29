@@ -14,6 +14,7 @@ import { ActivityScreen } from './screens/Activity';
 import { AthleteScreen, AthleteTab } from './screens/Athlete';
 import { AthletesScreen, ClubScreen, RecordsScreen } from './screens/Club';
 import { Home } from './screens/Home';
+import { PerformanceScreen } from './screens/Performance';
 import { CompetitionScreen, RaceScreen, Results } from './screens/Results';
 import { Settings } from './screens/Settings';
 import { Welcome } from './screens/Welcome';
@@ -37,7 +38,7 @@ function activeTab(path: string[]): string {
 }
 
 function Screen({ path }: { path: string[] }) {
-  const [a, b, c] = path;
+  const [a, b, c, d] = path;
   switch (a) {
     case 'agenda':
       return <Agenda />;
@@ -51,6 +52,8 @@ function Screen({ path }: { path: string[] }) {
       return b ? <AthleteScreen key={b} id={b} /> : <AthleteTab />;
     case 'activite':
       return <ActivityScreen key={c} athlete={b} id={c} />;
+    case 'performance':
+      return <PerformanceScreen key={`${b}/${c}/${d}`} athlete={b} comp={c} event={d} />;
     case 'athletes':
       return <AthletesScreen />;
     case 'club':

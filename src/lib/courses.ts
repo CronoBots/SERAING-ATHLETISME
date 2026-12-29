@@ -3,10 +3,12 @@
  * Coordonnées en pixels du plan. Une course se reconnaît à sa distance officielle : elle donne les boucles et les tours.
  */
 export type Pt = [number, number];
-export type Course = { points: Pt[]; laps: string; source: string; official: true } | { points: Pt[]; official: false };
+export type Course = { points: Pt[]; laps: string; source: string; official: true; gps?: true } | { points: Pt[]; official: false };
 
 interface Plan {
   source: string;
+  /** Relevé par GPS, faute de plan publié : la forme seule, sans lieu, heure ni allure. */
+  gps?: true;
   /** Boucle, du départ au point où l'on tourne vers l'arrivée. */
   loops: Record<string, Pt[]>;
   /** De la fin d'une boucle au tour suivant ; `skip` : points du départ que le tour suivant ne reprend pas. */
@@ -68,9 +70,22 @@ const spa: Plan = {
   runs: { 615: ['A'], 1075: ['B'], 1500: ['C'], 2500: ['C', 'B'], 3000: times(2, 'C'), 4500: times(3, 'C'), 4880: [...times(2, 'C'), ...times(2, 'B')], 5835: [...times(2, 'C'), ...times(3, 'B')], 6000: times(4, 'C'), 7500: times(5, 'C') },
 };
 
+// ---- WACO, 6 décembre 2026 : parcours des minimes relevé par GPS, tourné d'un quart de tour. Les autres distances restent à relever.
+const waco: Plan = {
+  source: '',
+  gps: true,
+  loops: { minimes: [[241, 179], [136, 110], [86, 69], [80, 40], [88, 12], [97, 13], [144, 40], [160, 43], [175, 39], [221, 14], [236, 10], [250, 13], [291, 53], [365, 113], [447, 173], [453, 181], [449, 191], [335, 289], [300, 328], [285, 339], [275, 341], [202, 274], [145, 228], [26, 124], [15, 112], [12, 104], [71, 81], [86, 68], [102, 38], [111, 36], [136, 64], [164, 86], [174, 91], [196, 91], [205, 118], [213, 130], [249, 159], [268, 169], [275, 166], [278, 160], [283, 123], [282, 97], [274, 92], [249, 105], [241, 104], [241, 94], [249, 74], [222, 91], [203, 94], [198, 85], [194, 59], [184, 58], [162, 64], [133, 58], [99, 33], [86, 16], [118, 34], [148, 42], [169, 38], [225, 12], [236, 11], [248, 14], [313, 71], [449, 177], [450, 182], [443, 192], [411, 216], [376, 257], [330, 303], [293, 337], [278, 341], [244, 307], [43, 142], [12, 111], [11, 103], [16, 100], [33, 103], [59, 118], [70, 131], [85, 157], [103, 176], [186, 241]] },
+  link: [],
+  skip: 0,
+  finish: [],
+  runs: { 1740: ['minimes'] },
+  label: () => '',
+};
+
 /** Compétition AB Timing → plan. À compléter quand un organisateur publie le sien. */
 export const PLANS: Record<string, Plan> = {
   'e43cea6d-ed40-4a6e-9253-3a6bd414896c': seraing,
+  'bb17200f-0ba4-4d53-9374-5b364875c3ff': waco,
   'a5d01d5b-a873-400a-af7b-24ceee4af396': spa,
 };
 
@@ -82,7 +97,7 @@ export function courseOf(compId: string, meters: number | null): Course {
   const laps = meters == null ? undefined : plan?.runs[meters];
   if (!laps) return { points: DRAWN, official: false };
   const points = laps.flatMap((l, i) => (i ? [...plan.link, ...plan.loops[l].slice(plan.skip)] : plan.loops[l]));
-  return { points: [...points, ...plan.finish], laps: (plan.label ?? count)(laps), source: plan.source, official: true };
+  return { points: [...points, ...plan.finish], laps: (plan.label ?? count)(laps), source: plan.source, official: true, ...(plan.gps && { gps: true }) };
 }
 
 export const lengthOf = (pts: Pt[]) => pts.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - pts[i][0], y - pts[i][1]), 0);

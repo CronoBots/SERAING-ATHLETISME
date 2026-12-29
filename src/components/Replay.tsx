@@ -149,13 +149,15 @@ export function Replay({ race, name, track }: { race: Race; name: string; track?
       <p className="replay-key">
         <i style={{ background: 'var(--accent-fill)' }} /> {name}
         <i style={{ background: '#f5b301' }} /> Première place
-        <span>{[distance(race.distance), course.official && `${/ |×/.test(course.laps) ? 'boucles' : 'boucle'} ${course.laps}`].filter(Boolean).join(' · ')}</span>
+        <span>{[distance(race.distance), course.official && course.laps && `${/ |×/.test(course.laps) ? 'boucles' : 'boucle'} ${course.laps}`].filter(Boolean).join(' · ')}</span>
       </p>
       <p className="replay-note">
         <Icon name="info" />
         <span>
           {track ? `Parcours et allure de ${name} d’après sa trace GPS. Les autres avancent à allure régulière, d’après leur temps officiel.` : 'Simulation à allure régulière, d’après les temps officiels. '}
-          {track ? null : course.official ? (
+          {track ? null : course.official && course.gps ? (
+            'Parcours relevé par GPS le jour de la course.'
+          ) : course.official ? (
             <>
               Parcours redessiné d’après le <a href={course.source} target="_blank" rel="noopener noreferrer">plan de l’organisateur</a>.
             </>

@@ -14,6 +14,7 @@ import { useTrackOf } from '../lib/activities';
 import { removePhoto, setPhoto, usePhoto } from '../lib/photo';
 import { navigate } from '../router';
 import { useStore } from '../store';
+import { perfPath } from './Performance';
 import { AthleteMeets } from './Results';
 
 function PhotoButton({ athlete }: { athlete: Athlete }) {
@@ -200,7 +201,7 @@ export function AthleteFile({ athlete }: { athlete: Athlete }) {
           <div className="file-part">
             <h3>Chiffres clés</h3>
             <div className="keys">
-              <button type="button" onClick={() => navigate(`/course/${s.best!.comp.id}/${s.best!.event.id}`)}>
+              <button type="button" onClick={() => navigate(perfPath(athlete.id, s.best!))}>
                 <span>Meilleure place</span>
                 <b>
                   {ordinal(s.best.place!, athlete.sex === 'W')}
@@ -209,7 +210,7 @@ export function AthleteFile({ athlete }: { athlete: Athlete }) {
                 <small>{s.best.comp.title}</small>
               </button>
               {s.pace && (
-                <button type="button" onClick={() => navigate(`/course/${s.pace!.race.comp.id}/${s.pace!.race.event.id}`)}>
+                <button type="button" onClick={() => navigate(perfPath(athlete.id, s.pace!.race))}>
                   <span>Meilleure allure</span>
                   <b>
                     {pace(s.pace.race.time!, s.pace.race.distance!).replace('/km', '')}
@@ -227,7 +228,7 @@ export function AthleteFile({ athlete }: { athlete: Athlete }) {
           <div className="file-part">
             <h3>Palmarès</h3>
             {podiums.slice(0, 4).map((r) => (
-              <button key={r.key} type="button" className="medal" onClick={() => navigate(`/course/${r.comp.id}/${r.event.id}`)}>
+              <button key={r.key} type="button" className="medal" onClick={() => navigate(perfPath(athlete.id, r))}>
                 <span className={`medal-disc place-${r.place}`}>{r.place}</span>
                 <span className="row-body">
                   <span className="row-title">{r.comp.title}</span>

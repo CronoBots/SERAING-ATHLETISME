@@ -194,7 +194,7 @@ export function CompetitionScreen({ id }: { id: string }) {
   const risers = useMemo(() => risersOf(s.athletes, id), [s.athletes, id]);
   if (!info || !comp) return <Missing title="Compétition" />;
   const podiums = [...byEvent.values()].flatMap((e) => [...e.values()]).filter((x) => x.race.place != null && x.race.place <= 3).sort((a, b) => a.race.place! - b.race.place!);
-  const line = (x: { race: Race; names: string[] }, showEvent = false) => <RaceLine key={x.race.key} race={x.race} who={x.names.join(', ')} showEvent={showEvent} />;
+  const line = (x: { race: Race; names: string[] }, showEvent = false) => <RaceLine key={x.race.key} race={x.race} who={x.names.join(', ')} open={!x.race.relay && x.names.length === 1 ? personId(x.names[0]) : undefined} showEvent={showEvent} />;
   return (
     <>
       <NavBar title={info.title} subtitle={`${capital(longDate(info.date))} · ${place(info)}`} back="/resultats" wide={wide} />
@@ -261,7 +261,7 @@ export function CompetitionScreen({ id }: { id: string }) {
   );
 }
 
-const SourceLink = ({ id }: { id: string }) => (
+export const SourceLink = ({ id }: { id: string }) => (
   <p className="section-foot source">
     Chronométrage et résultats :{' '}
     <a href={official(id)} target="_blank" rel="noopener noreferrer">
@@ -273,7 +273,7 @@ const SourceLink = ({ id }: { id: string }) => (
 
 const LONG = 60;
 
-function ResultLine({ row, pos, lead, event, mine }: { row: ResultRow; pos: number | null; lead: number | null; event: RaceEvent; mine: boolean }) {
+function ResultLine({ row, pos, lead, comp, event, mine }: { comp: string; row: ResultRow; pos: number | null; lead: number | null; event: RaceEvent; mine: boolean }) {
   const ours = row.club === CLUB.code || !!row.members?.some((m) => m.club === CLUB.code);
   const d = event.relay ? null : (event.distances[catCode(row.cat)] ?? (Object.keys(event.distances).length ? null : event.distance));
   const behind = row.time != null && lead != null && !row.status ? row.time - lead : 0;
@@ -298,7 +298,7 @@ function ResultLine({ row, pos, lead, event, mine }: { row: ResultRow; pos: numb
   const cls = `row result${ours ? ' ours' : ''}${mine ? ' mine' : ''}`;
   if (ours && !row.members?.length)
     return (
-      <button type="button" className={cls} onClick={() => navigate(`/athlete/${personId(row.name)}`)}>
+      <button type="button" className={cls} onClick={() => navigate(`/performance/${personId(row.name)}/${comp}/${event.id}`)}>
         {body}
       </button>
     );
@@ -338,7 +338,7 @@ export function RaceScreen({ comp: compId, id }: { comp: string; id: string }) {
   const shown = all || q.trim() ? found : found.slice(0, LONG);
   const oursBelow = found.slice(shown.length).filter(({ row }) => row.club === CLUB.code);
   const line = ({ row, pos }: { row: ResultRow; pos: number | null }) => (
-    <ResultLine key={`${row.bib}|${row.name}`} row={row} pos={pos} lead={lead} event={event} mine={(row.members ?? [row]).some((p) => s.follow.includes(personId(p.name)))} />
+    <ResultLine key={`${row.bib}|${row.name}`} row={row} pos={pos} lead={lead} comp={compId} event={event} mine={(row.members ?? [row]).some((p) => s.follow.includes(personId(p.name)))} />
   );
   return (
     <>
