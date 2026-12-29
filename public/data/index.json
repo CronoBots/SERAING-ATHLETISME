@@ -1,0 +1,153 @@
+{
+ "source": "https://results.abtiming.be/public",
+ "revision": 9595,
+ "updated": "2026-12-20 16:36:15",
+ "comps": [
+  {
+   "id": "fd49c743-eb7b-4786-9b96-0294ead38ae0",
+   "date": "2026-12-20",
+   "title": "Cross relais du RFCL",
+   "series": "Challenge de Cross de la Province de Liège - 2026/2027",
+   "place": "Naimette Province Arena",
+   "organizer": "RFCL",
+   "revision": 1027,
+   "events": 10,
+   "results": true,
+   "official": true,
+   "club": true
+  },
+  {
+   "id": "46a84f41-8c6c-4a03-8e2d-37ce6a922ec9",
+   "date": "2026-12-13",
+   "title": "Cross du SMAC",
+   "series": "",
+   "place": "Hall Indoor de Malonne - Malonne",
+   "organizer": "SMAC",
+   "revision": 667,
+   "events": 11,
+   "results": true,
+   "official": true,
+   "club": false
+  },
+  {
+   "id": "310e7458-58af-4db7-a45e-ab2ceb9a8e18",
+   "date": "2026-12-06",
+   "title": "21ème Cross de Neptune",
+   "series": "",
+   "place": "Grottes de Neptune - Couvin",
+   "organizer": "ACCO",
+   "revision": 578,
+   "events": 11,
+   "results": true,
+   "official": true,
+   "club": false
+  },
+  {
+   "id": "bb17200f-0ba4-4d53-9374-5b364875c3ff",
+   "date": "2026-12-06",
+   "title": "Cross du WACO",
+   "series": "Challenge de Cross de la Province de Liège - 2026/2027",
+   "place": "",
+   "organizer": "WACO",
+   "revision": 790,
+   "events": 18,
+   "results": true,
+   "official": true,
+   "club": true
+  },
+  {
+   "id": "d1c776d1-49cb-481e-ac93-64849cd5c9a7",
+   "date": "2026-11-22",
+   "title": "Cross de l'OCAN",
+   "series": "",
+   "place": "Héromnisport - Héron",
+   "organizer": "OCAN",
+   "revision": 714,
+   "events": 12,
+   "results": true,
+   "official": true,
+   "club": false
+  },
+  {
+   "id": "e43cea6d-ed40-4a6e-9253-3a6bd414896c",
+   "date": "2026-11-22",
+   "title": "Cross de Seraing",
+   "series": "Challenge de Cross de la Province de Liège - 2026/2027",
+   "place": "Piste du Bois de l'Abbaye - Seraing",
+   "organizer": "SER",
+   "revision": 964,
+   "events": 18,
+   "results": true,
+   "official": true,
+   "club": true
+  },
+  {
+   "id": "76f0a573-b244-418a-952f-f8ac70813b21",
+   "date": "2026-11-15",
+   "title": "Cross du CABW",
+   "series": "",
+   "place": "Ferme de l'hostellerie - Nivelles",
+   "organizer": "CABW",
+   "revision": 836,
+   "events": 15,
+   "results": true,
+   "official": true,
+   "club": false
+  },
+  {
+   "id": "649d30a7-20a5-4eb2-82b8-5a5c0bd0b60c",
+   "date": "2026-11-08",
+   "title": "52e ARCH SUPER CROSS",
+   "series": "",
+   "place": "Parc St Roch - Ciney",
+   "organizer": "ARCH",
+   "revision": 475,
+   "events": 15,
+   "results": true,
+   "official": true,
+   "club": false
+  },
+  {
+   "id": "a5d01d5b-a873-400a-af7b-24ceee4af396",
+   "date": "2026-11-08",
+   "title": "Cross de Spa",
+   "series": "Challenge de Cross de la Province de Liège - 2026/2027",
+   "place": "La Fraineuse",
+   "organizer": "SPA",
+   "revision": 861,
+   "events": 18,
+   "results": true,
+   "official": true,
+   "club": true
+  },
+  {
+   "id": "31eff7a4-2660-477a-8c9d-e99eee5d074f",
+   "date": "2026-11-01",
+   "title": "Cross des Hautes-Fagnes",
+   "series": "Challenge de Cross de la Province de Liège - 2026/2027",
+   "place": "Terrain de football de Francorchamps",
+   "organizer": "HF",
+   "revision": 1285,
+   "events": 18,
+   "results": true,
+   "official": true,
+   "club": true
+  },
+  {
+   "id": "53d8c667-2692-4d15-a92a-ffef91c5c61d",
+   "date": "2026-10-15",
+   "title": "Flône en Forme 2026",
+   "series": "IIC - ABBAYE DE FLONE",
+   "place": "AMAY",
+   "organizer": "AFLO",
+   "revision": 1398,
+   "events": 10,
+   "results": true,
+   "official": true,
+   "club": false
+  }
+ ],
+ "hashes": {
+  "records": "03be5a30eb172a5d"
+ }
+}

@@ -1,0 +1,24 @@
+# Seraing Athlétisme — consignes
+
+PWA React + TypeScript + Vite, sans serveur ni compte. Textes, commentaires, commits et documentation en français simple. Voir README.md pour le fonctionnement.
+
+## Règles à ne jamais enfreindre
+- **Aucun nom d'athlète en clair** dans le dépôt, les commits, les tests, les captures ou les journaux d'Actions. Tests et démo : noms fictifs.
+- **La clé du club** (`.cle-club`, ignorée par Git) n'apparaît jamais dans un fichier suivi, un commit ou une capture.
+- Résultats et records : toujours chiffrés avec `seal` avant d'être écrits dans `public/data/`.
+- AB Timing : 10 secondes entre deux requêtes, source citée et lien vers la page officielle, aucun usage commercial.
+- Pas de photo d'enfants dans le dépôt.
+
+## Identité
+- Rouge `#db0000`, noir, blanc. Le **coureur du club est toujours noir** (`brand/coureur.svg`, `src/components/runner.ts`), posé sur du rouge.
+- Barlow et Barlow Condensed ; rubalise rouge et blanche sous les en-têtes. Thème foncé par défaut.
+
+## Repères
+- `scripts/abtiming.mjs`, `scripts/siteclub.mjs` : lecture des pages (fonctions pures, testées). `scripts/releve.mjs` : robot. `scripts/coffre.mjs` : clés.
+- `src/lib/model.ts` : athlètes, places, relais, adversaires. Un athlète est reconnu par les mots de son nom, triés et sans accents (les relais écrivent « Nom Prénom »).
+- `src/store.ts` : état, lecture et déchiffrement. `src/screens/` : écrans. `src/styles/global.css` : tout le style.
+- `public/data/club.json` : calendrier, horaires, contacts, tenus à la main avec leurs sources.
+- `.github/workflows/site.yml` : relève, tests, publication.
+
+## Avant de livrer
+`npm test`, `npm run build`, puis un coup d'œil à 320 px, 390 px et sur ordinateur, thèmes clair et foncé.

@@ -1,0 +1,40 @@
+{
+  "updated": "2026-12-29",
+  "source": "https://www.seraingathle.com/",
+  "trainings": [
+    { "group": "Benjamins et kangourous", "detail": "Nés en 2018, 2019 et 2020", "cats": ["KAN", "BEN"], "slots": [{ "day": 3, "from": "16:00", "to": "17:30" }, { "day": 6, "from": "09:30", "to": "11:00" }], "school": true },
+    { "group": "Pupilles et minimes", "detail": "Nés de 2014 à 2017", "cats": ["PUP", "MIN"], "slots": [{ "day": 3, "from": "17:30", "to": "19:00" }, { "day": 6, "from": "11:00", "to": "12:30" }], "school": true },
+    { "group": "Développement et performance", "detail": "À partir de 13 ans (cadets et plus)", "cats": ["CAD", "SCO", "JUN", "ESP", "SEN", "MAS"], "slots": [{ "day": 2, "from": "17:30", "to": "19:30" }, { "day": 4, "from": "17:30", "to": "19:30" }, { "day": 6, "from": "11:00", "to": "13:00" }], "school": false }
+  ],
+  "trainingNote": "École des jeunes : une ou deux séances par semaine, dans la plage horaire choisie ; pas d’entraînement pendant les congés scolaires. À partir de 13 ans, chaque discipline a aussi ses propres horaires, et ils peuvent changer pendant les congés : voir avec l’entraîneur.",
+  "crossKit": ["Dossard et 4 épingles de sûreté", "T-shirt du club", "Spikes, pointes de 9 ou 12 mm selon le terrain", "Vêtements adaptés à la météo", "Vêtements et chaussettes de rechange", "Essuie"],
+  "crossNote": "Pas encore de dossard : dossard d’un jour à 5 € au secrétariat du cross. Dossard oublié : dossard de remplacement gratuit, sur base du numéro de l’enfant.",
+  "office": [
+    { "when": "Mercredi", "time": "17 h – 18 h 30" },
+    { "when": "Samedi", "time": "11 h – 12 h 30" },
+    { "when": "1er et 3e mardis du mois", "time": "17 h 30 – 19 h" }
+  ],
+  "officeNote": "Horaire de novembre à août. En septembre et octobre : mardi 17 h – 18 h 30, mercredi 15 h – 18 h 30, samedi 9 h – 12 h 30.",
+  "calendarSources": [
+    { "id": "club", "label": "seraingathle.com", "url": "https://www.seraingathle.com/post/les-comp%C3%A9titions" },
+    { "id": "info", "label": "info-sports.be, d’après le calendrier de la LBFA", "url": "https://www.info-sports.be/saison-cross-2026-2027-wallonie-luxembourg.html" }
+  ],
+  "calendar": [
+    { "start": "2027-01-03", "name": "Cross de Huy", "place": "Amay", "kind": "cross", "source": "info" },
+    { "start": "2027-01-09", "end": "2027-01-10", "name": "Championnats provinciaux indoor", "place": "Louvain-la-Neuve", "kind": "indoor", "source": "club" },
+    { "start": "2027-01-10", "name": "Cross de Herve", "place": "Herve, stade communal", "kind": "cross", "source": "info" },
+    { "start": "2027-01-16", "name": "Championnat LBFA indoor cadets et scolaires", "place": "Louvain-la-Neuve", "kind": "indoor", "note": "Avec le relais 4 × 200 m toutes catégories", "source": "club" },
+    { "start": "2027-01-23", "name": "Championnat LBFA indoor juniors et toutes catégories", "place": "Louvain-la-Neuve", "kind": "indoor", "source": "club" },
+    { "start": "2027-01-24", "name": "CrossCup de Hannut", "place": "Hannut, stade Lucien Gustin", "kind": "cross", "note": "Championnat LBFA de cross", "source": "club" },
+    { "start": "2027-01-30", "name": "IFAM indoor", "place": "Gand", "kind": "indoor", "source": "club" },
+    { "start": "2027-01-31", "name": "Cross de Malmedy", "place": "Malmedy", "kind": "cross", "source": "info" },
+    { "start": "2027-02-06", "name": "IFAM indoor", "place": "Louvain-la-Neuve", "kind": "indoor", "source": "club" },
+    { "start": "2027-02-07", "name": "Championnat de Belgique universitaire indoor", "place": "Louvain-la-Neuve", "kind": "indoor", "source": "club" },
+    { "start": "2027-02-13", "end": "2027-02-14", "name": "Championnats d’épreuves multiples indoor", "place": "Louvain-la-Neuve", "kind": "indoor", "note": "Belgique, LBFA et VAL ; avec le championnat de Belgique du 4 × 400 m", "source": "club" },
+    { "start": "2027-02-14", "name": "Cross des Roches", "place": "Flémalle", "kind": "cross", "source": "info" },
+    { "start": "2027-02-14", "name": "Finale de la CrossCup", "place": "Diest", "kind": "cross", "source": "club" },
+    { "start": "2027-02-20", "name": "Championnat de Belgique masters indoor", "place": "Gand", "kind": "indoor", "source": "club" },
+    { "start": "2027-02-21", "name": "Belgian Indoor Championships", "place": "Gand", "kind": "indoor", "source": "club" },
+    { "start": "2027-03-07", "name": "Cross du sucre", "place": "Oreye, château d’Otrange", "kind": "cross", "source": "info" }
+  ]
+}

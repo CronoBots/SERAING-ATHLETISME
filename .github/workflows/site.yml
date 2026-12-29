@@ -1,0 +1,92 @@
+name: Résultats et site
+
+# Un seul fichier pour tout : relève les résultats (AB Timing), vérifie le code, publie le site sur GitHub Pages.
+# Aucun secret : le robot chiffre avec la clé publique de public/data/coffre.json et ne peut rien relire.
+# Le robot demande d'abord un simple numéro de version à AB Timing : sans nouveauté, le passage s'arrête là.
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    # Week-ends de compétition : toutes les 10 minutes en journée (heures UTC)
+    - cron: '4-54/10 8-17 * * 6,0'
+    # Chaque soir : corrections et courses de semaine
+    - cron: '37 18 * * *'
+    # Chaque nuit : aussi les records et les nouvelles du site du club
+    - cron: '23 3 * * *'
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      publier: ${{ steps.pages.outputs.publier }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Relever les résultats
+        id: releve
+        if: github.event_name != 'push' && github.ref_name == github.event.repository.default_branch
+        env:
+          COMPLET: ${{ (github.event_name == 'workflow_dispatch' || github.event.schedule == '23 3 * * *') && '--club' || '' }}
+        run: |
+          # Une source en panne n'empêche pas de publier ce qui a été lu ; elle sera relue au prochain passage
+          node scripts/releve.mjs $COMPLET || echo "::warning::Relève incomplète, voir le détail ci-dessus"
+          git add public/data
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Résultats relevés sur AB Timing'
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          echo 'nouveau=oui' >> "$GITHUB_OUTPUT"
+
+      - name: Vérifier et construire
+        id: site
+        if: github.event_name != 'schedule' || steps.releve.outputs.nouveau == 'oui'
+        run: |
+          npm test
+          npm run build
+
+      - name: GitHub Pages est-il activé ?
+        id: pages
+        if: steps.site.outcome == 'success' && github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --silent 2>/dev/null; then
+            echo 'publier=oui' >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Site non publié : activez GitHub Pages (Settings › Pages › Source : GitHub Actions), puis relancez ce passage."
+          fi
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.pages.outputs.publier == 'oui'
+        with:
+          path: dist
+
+  publier:
+    needs: site
+    if: needs.site.outputs.publier == 'oui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    steps:
+      - id: page
+        uses: actions/deploy-pages@v4
