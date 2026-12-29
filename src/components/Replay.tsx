@@ -8,11 +8,14 @@ import { reducedMotion } from '../lib/motion';
 import { useTheme } from '../lib/theme';
 import { fit } from './Activity';
 import { Icon } from './Icon';
+import { Segmented } from './ui';
 
 const W = 345;
 const PAD = 14;
-const SECONDS = 14;
 const STEPS = 1500;
+/** Vitesses de lecture : ×1 est le temps réel de la course. */
+const SPEEDS = ['1', '5', '10', '30'] as const;
+type Speed = (typeof SPEEDS)[number];
 
 /**
  * « Revoir la course » : chacun avance à l'allure régulière qui donne son temps officiel. L'ordre et les écarts à
@@ -46,9 +49,10 @@ export function Replay({ race, name, track }: { race: Race; name: string; track?
   }, [track, race]);
   const last = Math.max(...field.map((x) => x.row.time!));
   const lead = field[0]?.row.time ?? 0;
-  // À l'arrêt : l'arrivée du premier, le moment où les écarts se voient
-  const [t, setT] = useState(lead);
+  // Tout le monde sur la ligne de départ ; au réglage proposé, la course dure un quart de minute environ
+  const [t, setT] = useState(0);
   const [on, setOn] = useState(false);
+  const [speed, setSpeed] = useState<Speed>(last <= 240 ? '10' : '30');
 
   useEffect(() => {
     if (!on) return;
@@ -58,7 +62,7 @@ export function Replay({ race, name, track }: { race: Race; name: string; track?
       const dt = (now - before) / 1000;
       before = now;
       setT((x) => {
-        const next = x + (dt * last) / SECONDS;
+        const next = x + dt * Number(speed);
         if (next >= last) setOn(false);
         return Math.min(last, next);
       });
@@ -66,7 +70,7 @@ export function Replay({ race, name, track }: { race: Race; name: string; track?
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [on, last]);
+  }, [on, last, speed]);
 
   useEffect(() => {
     const el = canvas.current;
@@ -123,11 +127,11 @@ export function Replay({ race, name, track }: { race: Race; name: string; track?
   if (field.length < 2 || race.time == null || !race.distance) return null;
   const here = Math.round(own(t) * race.distance);
   const front = Math.round(doneAt(t, lead) * race.distance);
-  const status = t >= race.time ? `${name} est à l’arrivée : ${ordinal(race.place!)} en ${time(race.time)}` : here >= front ? `${name} court en tête` : `${name} est à ${front - here}\u00a0m de la tête`;
+  const status = t === 0 ? 'Au départ' : t >= race.time ? `${name} est à l’arrivée : ${ordinal(race.place!)} en ${time(race.time)}` : here >= front ? `${name} court en tête` : `${name} est à ${front - here}\u00a0m de la tête`;
   const play = () => {
     if (on) return setOn(false);
-    if (reducedMotion()) return setT((x) => (x >= last ? lead : last));
-    if (t >= last || t === lead) setT(0);
+    if (reducedMotion()) return setT((x) => (x >= last ? 0 : x >= lead ? last : lead));
+    if (t >= last) setT(0);
     setOn(true);
   };
   return (
@@ -146,6 +150,7 @@ export function Replay({ race, name, track }: { race: Race; name: string; track?
           </p>
         </div>
       </div>
+      <Segmented ariaLabel="Vitesse de lecture" value={speed} onChange={setSpeed} options={SPEEDS.map((s) => ({ id: s, label: `×${s}` }))} />
       <p className="replay-key">
         <i style={{ background: 'var(--accent-fill)' }} /> {name}
         <i style={{ background: '#f5b301' }} /> Première place

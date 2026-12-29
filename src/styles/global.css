@@ -1528,6 +1528,10 @@ a.row:active {
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.4);
 }
 
+.replay .segmented {
+  margin-top: 10px;
+}
+
 .replay-key {
   display: flex;
   flex-wrap: wrap;
