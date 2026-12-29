@@ -51,7 +51,7 @@ export function AthleteFile({ athlete }: { athlete: Athlete }) {
   const side = (
     <>
       <div className="hero">
-        <Runner size={150} className="hero-runner" />
+        <Runner size={72} className="hero-runner" />
         <div className="hero-top">
           <div>
             <p className="hero-first">{athlete.first}</p>

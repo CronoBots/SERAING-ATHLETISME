@@ -88,6 +88,17 @@
   box-sizing: border-box;
 }
 
+/* Sous l'heure et la batterie : toujours le rouge du club, aussi quand la page défile */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 900;
+  height: var(--safe-top);
+  background: var(--brand);
+  pointer-events: none;
+}
+
 html {
   scroll-padding-bottom: calc(var(--tabbar-h) + var(--tabbar-gap) + 12px);
   -webkit-text-size-adjust: 100%;
@@ -1116,8 +1127,8 @@ a.row:active {
 
 .hero-runner {
   position: absolute;
-  top: 4px;
-  right: 52px;
+  top: 16px;
+  right: 60px;
   color: var(--ink);
 }
 
@@ -1158,7 +1169,7 @@ a.row:active {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 68px 0 0;
+  margin: 26px 0 0;
 }
 
 .hero-tags span {
@@ -1198,8 +1209,9 @@ a.row:active {
 
 @media (max-width: 379px) {
   .hero-runner {
-    right: 30px;
-    width: 128px;
+    right: 52px;
+    width: 60px;
+    height: auto;
   }
   .hero-last {
     font-size: 29px;
