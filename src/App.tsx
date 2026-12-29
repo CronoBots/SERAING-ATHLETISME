@@ -217,7 +217,8 @@ function ScrollTop() {
       raf = requestAnimationFrame(() => {
         setShow(window.scrollY > window.innerHeight * 0.8);
         const head = document.querySelector('.page-head');
-        document.documentElement.classList.toggle('past-head', !head || head.getBoundingClientRect().bottom <= 8);
+        // Sans en-tête encore affiché (ouverture), la zone reste rouge, comme l'écran d'ouverture
+        document.documentElement.classList.toggle('past-head', !!head && head.getBoundingClientRect().bottom <= 8);
         syncThemeColor();
       });
     };

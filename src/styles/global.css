@@ -226,6 +226,25 @@ p,
 
 /* --------------------------------------------------- En-tête rouge du club et rubalise */
 
+/* iPhone, application installée : au-dessus de la page, sous l'heure, iOS prolonge la couleur du fond de la page
+   (background-color de html et body), pas l'en-tête. Tant que l'en-tête est en haut, cette couleur est donc son rouge ;
+   la page garde son fond, peint par-dessus en image (iOS n'en tient pas compte pour la zone de l'heure). Comme ESN. */
+@media (max-width: 899px) {
+  html {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  html body {
+    background: transparent;
+  }
+  html:not(.past-head):has(.page-head) {
+    background: linear-gradient(var(--bg-solid), var(--bg-solid)) var(--brand);
+  }
+  html:not(.past-head):has(.demo-bar) {
+    background: linear-gradient(var(--bg-solid), var(--bg-solid)) var(--ink);
+  }
+}
+
 .page-head {
   position: relative;
   overflow: hidden;
