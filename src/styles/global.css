@@ -88,17 +88,6 @@
   box-sizing: border-box;
 }
 
-/* Sous l'heure et la batterie : toujours le rouge du club, aussi quand la page défile */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 900;
-  height: var(--safe-top);
-  background: var(--brand);
-  pointer-events: none;
-}
-
 html {
   scroll-padding-bottom: calc(var(--tabbar-h) + var(--tabbar-gap) + 12px);
   -webkit-text-size-adjust: 100%;
