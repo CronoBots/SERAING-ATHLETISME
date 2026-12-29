@@ -4,6 +4,7 @@ import { type Coffre, normalizeKey, openCoffre, unseal } from './lib/coffre.ts';
 import { type Athlete, buildAthletes } from './lib/model.ts';
 import { demoData } from './lib/demo.ts';
 import { todayISO } from './lib/format.ts';
+import { disablePush } from './lib/push.ts';
 
 /**
  * État de l'application. Rien n'est envoyé : les fichiers publiés par le robot sont lus, déchiffrés sur le téléphone
@@ -262,6 +263,7 @@ export function stopDemo() {
 }
 /** Retire la clé et les athlètes suivis de ce téléphone. */
 export function forget() {
+  void disablePush();
   for (const k of [KEY, FOLLOW, SEEN]) local.set(k, null);
   clubKey = null;
   privateKey = null;

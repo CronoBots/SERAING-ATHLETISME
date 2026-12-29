@@ -1,7 +1,8 @@
 name: Résultats et site
 
 # Un seul fichier pour tout : relève les résultats (AB Timing), vérifie le code, publie le site sur GitHub Pages.
-# Aucun secret : le robot chiffre avec la clé publique de public/data/coffre.json et ne peut rien relire.
+# Aucun secret : le robot chiffre avec la clé publique de public/data/coffre.json et ne peut rien relire ; pour les
+# notifications, il s'identifie auprès de la base avec le jeton signé par GitHub (id-token).
 # Le robot demande d'abord un simple numéro de version à AB Timing : sans nouveauté, le passage s'arrête là.
 on:
   push:
@@ -9,10 +10,10 @@ on:
   schedule:
     # Week-ends de compétition : toutes les 10 minutes en journée (heures UTC)
     - cron: '4-54/10 8-17 * * 6,0'
-    # Chaque soir : corrections et courses de semaine
+    # Chaque soir : corrections, courses de semaine et rappels du lendemain
     - cron: '37 18 * * *'
-    # Chaque nuit : aussi les records et les nouvelles du site du club
-    - cron: '23 3 * * *'
+    # Chaque matin : records et nouvelles du site du club, rappels du jour (pas la nuit : une notification réveille)
+    - cron: '23 6 * * *'
 
 permissions:
   contents: write
@@ -29,6 +30,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       publier: ${{ steps.pages.outputs.publier }}
+      envoi: ${{ steps.envoi.outputs.envoi }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -43,10 +45,11 @@ jobs:
         id: releve
         if: github.event_name != 'push' && github.ref_name == github.event.repository.default_branch
         env:
-          COMPLET: ${{ (github.event_name == 'workflow_dispatch' || github.event.schedule == '23 3 * * *') && '--club' || '' }}
+          COMPLET: ${{ (github.event_name == 'workflow_dispatch' || github.event.schedule == '23 6 * * *') && '--club' || '' }}
+          RAPPELS: ${{ github.event.schedule == '23 6 * * *' && '=jour' || github.event.schedule == '37 18 * * *' && '=veille' || '' }}
         run: |
           # Une source en panne n'empêche pas de publier ce qui a été lu ; elle sera relue au prochain passage
-          node scripts/releve.mjs $COMPLET || echo "::warning::Relève incomplète, voir le détail ci-dessus"
+          node scripts/releve.mjs $COMPLET "--prevenir$RAPPELS" || echo "::warning::Relève incomplète, voir le détail ci-dessus"
           git add public/data
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
@@ -55,6 +58,21 @@ jobs:
           git pull --rebase origin "$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"
           echo 'nouveau=oui' >> "$GITHUB_OUTPUT"
+
+      # Notifications en attente : chiffrées, car les fichiers d'un dépôt public se téléchargent
+      - name: Notifications à envoyer ?
+        id: envoi
+        if: steps.releve.outcome == 'success'
+        run: if [ -f envoi.bin ]; then echo 'envoi=oui' >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        if: steps.envoi.outputs.envoi == 'oui'
+        with:
+          name: envoi
+          path: envoi.bin
+          retention-days: 1
+      - name: Contrôler l'accès aux notifications
+        if: github.event_name == 'push'
+        run: node scripts/prevenir.mjs verifier || echo "::warning::Notifications inaccessibles, voir le détail ci-dessus"
 
       - name: Vérifier et construire
         id: site
@@ -90,3 +108,22 @@ jobs:
     steps:
       - id: page
         uses: actions/deploy-pages@v4
+
+  # Une fois le site à jour : la notification ouvre une application qui montre déjà le résultat. Envoyée même si la
+  # publication échoue, sinon elle serait perdue
+  prevenir:
+    needs: [site, publier]
+    if: ${{ !cancelled() && needs.site.outputs.envoi == 'oui' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: envoi
+      - run: node scripts/prevenir.mjs envoyer

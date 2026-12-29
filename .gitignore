@@ -7,3 +7,6 @@ playwright-report
 
 # Clé du club : jamais dans le dépôt (lien d'invitation pour les familles)
 /.cle-club
+
+# Notifications en attente d'envoi (workflow)
+/envoi.bin

@@ -1510,6 +1510,68 @@ a.row:active {
   font-size: 15px;
 }
 
+/* Notifications */
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.field.wrap {
+  flex-wrap: wrap;
+}
+
+.field.wrap .segmented {
+  flex: 1 1 260px;
+}
+
+.field.wrap .row-body,
+.field.wrap .grow {
+  flex: 1 1 150px;
+}
+
+.toggle {
+  position: relative;
+  flex-shrink: 0;
+  width: 52px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill-2);
+  transition: background 0.2s ease;
+}
+
+.toggle::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  transition: transform 0.25s var(--ease);
+}
+
+.toggle.on {
+  background: var(--accent-fill);
+}
+
+.toggle.on::after {
+  transform: translateX(20px);
+}
+
+.toggle:disabled {
+  opacity: 0.5;
+}
+
 /* Bienvenue */
 .welcome {
   min-height: 100vh;

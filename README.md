@@ -18,17 +18,28 @@ L'application gratuite des athlètes de **Seraing Athlétisme** et de leurs fami
 
 | Donnée | Source | Mise à jour |
 | --- | --- | --- |
-| Résultats | [AB Timing](https://results.abtiming.be/public/) | week-end : toutes les 10 minutes en journée ; sinon chaque soir et chaque nuit |
-| Records et nouvelles | [seraingathle.com](https://www.seraingathle.com) | chaque nuit |
-| Calendrier, horaires, contacts | `public/data/club.json` | à la main |
+| Résultats | [AB Timing](https://results.abtiming.be/public/) | week-end : toutes les 10 minutes en journée ; sinon chaque matin et chaque soir |
+| Records et nouvelles | [seraingathle.com](https://www.seraingathle.com) | chaque matin |
+| Calendrier, horaires, congés scolaires, contacts | `public/data/club.json` | à la main |
 
 Le robot respecte le `robots.txt` d'AB Timing : une requête toutes les 10 secondes au plus, et une seule quand rien n'a changé. L'application cite sa source et renvoie vers la page officielle, qui seule fait foi.
 
 L'historique commence en octobre 2026, avec les plus anciennes compétitions publiées par AB Timing.
 
+## Notifications
+
+À activer dans Réglages › Notifications : résultats des athlètes suivis (tous ou podiums), rappel la veille d'un cross, nouvelles du club, rappel des entraînements. Sur iPhone, l'application doit d'abord être installée sur l'écran d'accueil (iOS 16.4 ou plus récent).
+
+- Les abonnements sont dans un projet Supabase partagé avec d'autres applications : tables et fonctions `sa_…` (`supabase/migrations`), sans toucher au reste.
+- Le robot (`scripts/prevenir.mjs`) envoie une fois le site publié. Aucun secret dans GitHub : il s'identifie avec le jeton que GitHub signe pour ce workflow, vérifié par la fonction `sa-robot` (`supabase/functions`). **Renommer le dépôt ou `site.yml` demande de modifier cette fonction.**
+- Un message ne part qu'une fois. Les horaires dépendent de GitHub, qui lance parfois les passages en retard.
+- Congés scolaires (`holidays` dans `club.json`) : à compléter chaque année, sinon les rappels de l'école des jeunes partent aussi pendant les congés.
+
 ## Confidentialité
 
 Le dépôt et le site sont publics, et beaucoup d'athlètes sont mineurs. Les résultats et les records sont donc publiés **chiffrés** (`public/data/c/*.bin`, `records.bin`). Le robot chiffre avec une clé publique et ne peut rien relire ; seule la clé du club, contenue dans le lien d'invitation, ouvre les fichiers. Elle n'est jamais dans le dépôt.
+
+Pour les notifications, le téléphone n'envoie que son adresse de notification, une empreinte par athlète suivi, les catégories et les types choisis : ni nom, ni e-mail.
 
 Clé divulguée : `npm run coffre -- creer --remplacer`, puis `npm run releve -- --tout`, et un nouveau lien aux familles. Les anciens fichiers restent lisibles avec l'ancienne clé dans l'historique Git.
 

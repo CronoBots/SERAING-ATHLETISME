@@ -8,6 +8,8 @@ import { capital, countdown, dayMonth, daysBetween, longDate, plural, todayISO }
 import { type Athlete, tally } from '../lib/model';
 import { navigate } from '../router';
 import { followed, useStore } from '../store';
+import { hour, trainingsOn } from '../lib/trainings';
+import { PushCard } from '../components/Notifications';
 import type { CompInfo } from '../types';
 
 export function Tiles({ items }: { items: { label: string; value: string | number; sub?: string }[] }) {
@@ -60,10 +62,9 @@ export function Home() {
   const last = s.index?.comps.find((c) => c.club && c.results);
   const next = upcoming(s.club?.calendar ?? [], today).slice(0, 3);
   const live = s.index?.comps.find((c) => c.date === today);
-  const day = new Date().getDay();
   // Entraînement du jour, pour les groupes des athlètes suivis (tous les groupes si aucun)
   const cats = new Set(mine.map((a) => a.cat));
-  const training = (s.club?.trainings ?? []).filter((g) => !cats.size || g.cats.some((c) => cats.has(c))).flatMap((g) => g.slots.filter((x) => x.day === day).map((x) => ({ g, x })));
+  const training = s.club ? trainingsOn(s.club, today).filter(({ g }) => !cats.size || g.cats.some((c) => cats.has(c))) : [];
 
   const left = (
     <>
@@ -87,6 +88,7 @@ export function Home() {
       >
         {mine.length ? (
           <div className="stack">
+            <PushCard />
             {mine.map((a) => (
               <LastRaces key={a.id} athlete={a} />
             ))}
@@ -128,7 +130,7 @@ export function Home() {
         <Section title="Entraînement aujourd’hui">
           <div className="list">
             {training.map(({ g, x }) => (
-              <Row key={g.group + x.from} title={g.group} sub={g.school ? 'Sauf congés scolaires' : undefined} value={`${x.from.replace(':', '\u00a0h\u00a0')} – ${x.to.replace(':', '\u00a0h\u00a0')}`} />
+              <Row key={g.group + x.from} title={g.group} value={`${hour(x.from)} – ${hour(x.to)}`} />
             ))}
           </div>
         </Section>

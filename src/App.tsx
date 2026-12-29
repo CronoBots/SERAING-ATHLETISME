@@ -5,6 +5,7 @@ import { Icon, type IconName } from './components/Icon';
 import { openInvite } from './components/Invite';
 import { openSearch } from './components/Search';
 import { UiHost, overlay } from './components/ui';
+import { refreshPush } from './lib/push';
 import { smooth } from './lib/motion';
 import { syncThemeColor } from './lib/theme';
 import { navigate, useRoute } from './router';
@@ -15,7 +16,7 @@ import { Home } from './screens/Home';
 import { CompetitionScreen, RaceScreen, Results } from './screens/Results';
 import { Settings } from './screens/Settings';
 import { Welcome } from './screens/Welcome';
-import { isRaceDay, openWith, startDemo, stopDemo, useStore } from './store';
+import { followed, getState, isRaceDay, openWith, startDemo, stopDemo, useStore } from './store';
 
 const TABS: { id: string; path: string; label: string; icon: IconName }[] = [
   { id: 'home', path: '/', label: 'Accueil', icon: 'home' },
@@ -69,7 +70,8 @@ function openTab(path: string) {
 
 export function App() {
   const route = useRoute();
-  const { status, demo } = useStore();
+  const store = useStore();
+  const { status, demo } = store;
 
   // Lien d'invitation ou démo ouvert alors que l'application tourne déjà
   const key = route.query.get('cle');
@@ -111,6 +113,24 @@ export function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [ready]);
+
+  // Notifications : abonnement tenu à jour avec les athlètes suivis
+  const mine = store.follow.join();
+  useEffect(() => {
+    if (ready && !demo) void refreshPush(followed(getState())).catch(() => {});
+  }, [ready, demo, mine]);
+  // Notification touchée alors que l'application est ouverte
+  useEffect(() => {
+    const sw = navigator.serviceWorker;
+    if (!sw) return;
+    const onMessage = (e: MessageEvent) => {
+      if (typeof e.data?.ouvrir !== 'string') return;
+      navigate(e.data.ouvrir || '/');
+      void runRefresh(true);
+    };
+    sw.addEventListener('message', onMessage);
+    return () => sw.removeEventListener('message', onMessage);
+  }, []);
 
   // Nouvelle page : le focus passe à son titre, lu par les lecteurs d'écran
   const page = route.path.join('/');

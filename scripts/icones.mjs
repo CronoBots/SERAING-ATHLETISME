@@ -22,4 +22,8 @@ for (const [name, size, part, round] of [
   await page.screenshot({ path: `public/icons/${name}.png`, omitBackground: true });
   await page.close();
 }
+// Pastille des notifications Android : silhouette blanche sur fond transparent
+const badge = await browser.newPage({ viewport: { width: 96, height: 96 } });
+await badge.setContent(`<style>body{margin:0;background:none}svg{width:96px;height:96px;filter:brightness(0) invert(1)}</style>${svg}`);
+await badge.screenshot({ path: 'public/icons/badge-96.png', omitBackground: true });
 await browser.close();

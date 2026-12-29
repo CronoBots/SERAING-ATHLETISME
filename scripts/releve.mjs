@@ -4,6 +4,7 @@
  *   npm run releve              compétitions récentes, seulement si AB Timing annonce du nouveau
  *   npm run releve -- --tout    relit et rechiffre toutes les compétitions
  *   npm run releve -- --club    en plus : records et derniers articles du site du club
+ *   --prevenir[=jour|=veille]   prépare les notifications (workflow) ; avec les rappels du jour ou du lendemain
  *
  * AB Timing : une requête toutes les 10 secondes au plus (Crawl-delay de son robots.txt). La première demande
  * seulement le numéro de version du site : sans nouveauté, le robot s'arrête là.
@@ -12,7 +13,9 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { publicKeyOf, seal } from '../src/lib/coffre.ts';
+import { newsMessages, reminders, resultMessages } from '../src/lib/messages.ts';
 import { inClub, parseCompetition, parseIndex } from './abtiming.mjs';
+import { prepare } from './prevenir.mjs';
 import { RECORDS, SITE, parseFeed, parseRecords } from './siteclub.mjs';
 
 const CLUB = 'SER';
@@ -20,6 +23,9 @@ const BASE = 'https://results.abtiming.be/public';
 const DATA = new URL('../public/data/', import.meta.url);
 const all = process.argv.includes('--tout');
 const club = all || process.argv.includes('--club');
+const notify = process.argv.find((a) => a.startsWith('--prevenir'));
+const messages = [];
+const brussels = (days = 0) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Brussels' }).format(Date.now() + days * 864e5);
 /** Au-delà, une compétition n'est relue qu'avec --club ou --tout (corrections tardives). */
 const RECENT_DAYS = 14;
 
@@ -76,6 +82,8 @@ async function results() {
       entry.results = rows.some((r) => r.pos != null);
       entry.official = comp.events.length > 0 && comp.events.every((e) => e.status === 'official');
       entry.club = ours > 0;
+      // Résultats de plus de deux jours : corrections, pas des nouvelles
+      if (ours && c.date >= brussels(-2)) messages.push(...(await resultMessages(entry, comp)));
       if (ours) writeFileSync(new URL(`c/${c.id}.bin`, DATA), await seal(publicKey, comp));
       console.log(`${c.date} ${c.title} : ${rows.length} lignes, ${ours} du club`);
     } catch (e) {
@@ -95,6 +103,7 @@ async function results() {
 async function clubSite() {
   const news = parseFeed(await get(`${SITE}/blog-feed.xml`, 2000));
   if (news.length) write('news.json', news);
+  messages.push(...newsMessages(news, brussels()));
   const records = [];
   for (const [sex, url] of Object.entries(RECORDS)) {
     const list = parseRecords(await get(url, 2000), sex);
@@ -120,3 +129,13 @@ for (const step of club ? [results, clubSite] : [results]) {
   }
 }
 write('index.json', index);
+
+if (notify)
+  try {
+    const when = notify.split('=')[1];
+    if (when) messages.push(...reminders(read('club.json'), brussels(when === 'veille' ? 1 : 0), when));
+    await prepare(messages);
+  } catch (e) {
+    console.error(e.message);
+    process.exitCode = 1;
+  }

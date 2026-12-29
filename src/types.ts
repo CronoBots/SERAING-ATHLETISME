@@ -99,6 +99,8 @@ export interface ClubInfo {
   source: string;
   trainings: TrainingGroup[];
   trainingNote: string;
+  /** Congés scolaires : pas d'entraînement de l'école des jeunes. */
+  holidays: { from: string; to: string; name: string }[];
   crossKit: string[];
   crossNote: string;
   office: { when: string; time: string }[];

@@ -7,6 +7,7 @@ PWA React + TypeScript + Vite, sans serveur ni compte. Textes, commentaires, com
 - **La clé du club** (`.cle-club`, ignorée par Git) n'apparaît jamais dans un fichier suivi, un commit ou une capture.
 - Résultats et records : toujours chiffrés avec `seal` avant d'être écrits dans `public/data/`.
 - AB Timing : 10 secondes entre deux requêtes, source citée et lien vers la page officielle, aucun usage commercial.
+- Notifications : les messages contiennent des prénoms ; jamais dans un journal, et chiffrés entre deux étapes du workflow.
 - Pas de photo d'enfants dans le dépôt.
 
 ## Identité
@@ -18,7 +19,8 @@ PWA React + TypeScript + Vite, sans serveur ni compte. Textes, commentaires, com
 - `src/lib/model.ts` : athlètes, places, relais, adversaires. Un athlète est reconnu par les mots de son nom, triés et sans accents (les relais écrivent « Nom Prénom »).
 - `src/store.ts` : état, lecture et déchiffrement. `src/screens/` : écrans. `src/styles/global.css` : tout le style.
 - `public/data/club.json` : calendrier, horaires, contacts, tenus à la main avec leurs sources.
-- `.github/workflows/site.yml` : relève, tests, publication.
+- Notifications : `src/lib/messages.ts` (textes et destinataires, testé), `src/lib/push.ts` (téléphone), `scripts/prevenir.mjs` (envoi), `supabase/` (base partagée avec d'autres applications : ne toucher qu'aux objets `sa_`).
+- `.github/workflows/site.yml` : relève, tests, publication, envoi des notifications.
 
 ## Avant de livrer
 `npm test`, `npm run build`, puis un coup d'œil à 320 px, 390 px et sur ordinateur, thèmes clair et foncé.

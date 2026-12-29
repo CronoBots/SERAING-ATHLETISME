@@ -5,10 +5,10 @@ import { Icon } from '../components/Icon';
 import { Empty, NavBar, Section, Segmented } from '../components/ui';
 import { WEEKDAYS, capital, monthYear, todayISO } from '../lib/format';
 import { calendarFile } from '../lib/ics';
+import { hour } from '../lib/trainings';
 import { useStore } from '../store';
 import type { CalendarEvent } from '../types';
 
-const hour = (t: string) => t.replace(':', '\u00a0h\u00a0').replace(/\u00a000$/, '');
 
 export function Trainings() {
   const { club } = useStore();

@@ -147,3 +147,40 @@ self.addEventListener('fetch', (event) => {
     ),
   );
 });
+
+// Notifications (scripts/prevenir.mjs) : toucher ouvre la course dans l'application, ou l'article du club
+self.addEventListener('push', (event) => {
+  let d = {};
+  try {
+    d = event.data ? event.data.json() : {};
+  } catch {
+    /* message illisible : titre seul */
+  }
+  event.waitUntil(
+    self.registration.showNotification(d.title || 'Seraing Athlétisme', {
+      body: d.body || '',
+      tag: d.tag,
+      icon: './icons/icon-192.png',
+      badge: './icons/badge-96.png',
+      data: { url: d.url || './' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || './', self.registration.scope).href;
+  if (!url.startsWith(self.registration.scope)) {
+    event.waitUntil(self.clients.openWindow(url));
+    return;
+  }
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => c.url.startsWith(self.registration.scope) && 'focus' in c);
+      if (!open) return self.clients.openWindow(url);
+      // L'application déjà ouverte change de page et relit les résultats
+      open.postMessage({ ouvrir: url.slice(url.indexOf('#') + 1 || url.length) });
+      return open.focus();
+    }),
+  );
+});
