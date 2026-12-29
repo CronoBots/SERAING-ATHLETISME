@@ -14,7 +14,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { publicKeyOf, seal } from '../src/lib/coffre.ts';
 import { newsMessages, reminders, resultMessages } from '../src/lib/messages.ts';
-import { inClub, parseCompetition, parseIndex } from './abtiming.mjs';
+import { countsOf, parseCompetition, parseIndex, poorer } from './abtiming.mjs';
 import { prepare } from './prevenir.mjs';
 import { RECORDS, SITE, parseFeed, parseRecords } from './siteclub.mjs';
 
@@ -53,9 +53,12 @@ if (!coffre) throw new Error('public/data/coffre.json absent : node scripts/coff
 const publicKey = await publicKeyOf(coffre);
 mkdirSync(new URL('c/', DATA), { recursive: true });
 const index = read('index.json', { source: BASE, revision: 0, updated: '', comps: [], hashes: {} });
+/** Avant ce passage : repris si les notifications n'ont pas pu être préparées. */
+const before = structuredClone(index);
 
 async function results() {
   const site = JSON.parse(await ab('api/list-status.php'));
+  if (!Number.isInteger(site.revision)) throw new Error('AB Timing : numéro de version illisible, la page a peut-être changé de forme.');
   if (!club && site.revision === index.revision) return console.log('AB Timing : rien de nouveau.');
   const known = new Map(index.comps.map((c) => [c.id, c]));
   const since = new Date(Date.now() - RECENT_DAYS * 864e5).toISOString().slice(0, 10);
@@ -70,14 +73,19 @@ async function results() {
     try {
       if (old && !all) {
         const s = JSON.parse(await ab(`api/status.php?id=${c.id}`));
+        if (!Number.isInteger(s.revision)) throw new Error('numéro de version illisible');
         if (s.revision === old.revision) continue;
       }
       const comp = parseCompetition(await ab(`competition.php?id=${c.id}`));
       const rows = comp.events.flatMap((e) => e.rows);
-      const ours = rows.filter((r) => inClub(r, CLUB)).length;
+      const counts = countsOf(comp, CLUB);
+      const { ours } = counts;
       // Une page illisible ne remplace jamais des résultats déjà publiés
       if (old?.club && !ours) throw new Error('plus aucun athlète du club dans la page');
-      entry.revision = comp.revision;
+      if (!all && old?.club && poorer(counts, old.counts)) throw new Error(`page incomplète (${JSON.stringify(counts)}, avant ${JSON.stringify(old.counts)}) : npm run releve -- --tout si c'est voulu`);
+      // Annoncée sans résultat, ou page mal lue : sans numéro de version, elle sera relue au prochain changement
+      entry.revision = rows.length ? comp.revision : undefined;
+      if (ours) entry.counts = counts;
       entry.events = comp.events.length;
       entry.results = rows.some((r) => r.pos != null);
       entry.official = comp.events.length > 0 && comp.events.every((e) => e.status === 'official');
@@ -130,12 +138,23 @@ for (const step of club ? [results, clubSite] : [results]) {
 }
 write('index.json', index);
 
+/** Accès aux notifications en panne : les résultats annonçables seront relus au prochain passage, donc annoncés. */
+function retryLater() {
+  const ids = new Set(messages.flatMap((m) => (m.comp ? [m.comp.id] : [])));
+  if (!ids.size) return;
+  const old = new Map(before.comps.map((c) => [c.id, c.revision]));
+  for (const c of index.comps) if (ids.has(c.id)) c.revision = old.get(c.id) === c.revision ? undefined : old.get(c.id);
+  index.revision = before.revision === index.revision ? 0 : before.revision;
+  write('index.json', index);
+}
+
 if (notify)
   try {
     const when = notify.split('=')[1];
     if (when) messages.push(...reminders(read('club.json'), brussels(when === 'veille' ? 1 : 0), when));
     await prepare(messages);
   } catch (e) {
+    retryLater();
     console.error(e.message);
     process.exitCode = 1;
   }

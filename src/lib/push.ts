@@ -2,6 +2,7 @@
  * Notifications sur ce téléphone (Web Push), comme dans ESN Compétition. Le téléphone transmet son adresse de
  * notification, une empreinte par athlète suivi, leurs catégories et les types choisis : ni nom, ni e-mail.
  */
+import { APP_NAME } from '../club';
 import type { Athlete } from './model';
 import { type Kind, athleteKey } from './messages';
 import { PUSH_API, VAPID_PUBLIC_KEY } from './pushApi';
@@ -19,6 +20,8 @@ export interface PushPrefs {
   trainings: 'eve' | 'day' | 'none';
   /** Athlètes suivis sans notification. */
   muted: string[];
+  /** Catégories choisies pour les entraînements, en plus de celles des athlètes suivis (enfant sans résultat encore). */
+  cats: string[];
 }
 export type PushState = 'unsupported' | 'inapp' | 'install' | 'denied' | 'off' | 'on';
 export type PushDevice = 'ios' | 'android' | 'other';
@@ -52,6 +55,7 @@ export function pushPrefs(): PushPrefs {
     club: p.club !== false,
     trainings: p.trainings === 'eve' || p.trainings === 'day' ? p.trainings : 'none',
     muted: Array.isArray(p.muted) ? p.muted : [],
+    cats: Array.isArray(p.cats) ? p.cats : [],
   };
 }
 export const kindsOf = (p: PushPrefs): Kind[] => [
@@ -100,11 +104,11 @@ export function pushHelpSteps(): { title: string; note?: string }[] {
   const back = { title: 'Revenez dans l’application', note: 'L’activation se termine toute seule.' };
   switch (pushDevice()) {
     case 'ios':
-      return [{ title: 'Ouvrez les Réglages de l’iPhone' }, { title: 'Notifications, puis Seraing Athlé' }, { title: 'Activez « Autoriser les notifications »' }, back];
+      return [{ title: 'Ouvrez les Réglages de l’iPhone' }, { title: `Notifications, puis ${APP_NAME}` }, { title: 'Activez « Autoriser les notifications »' }, back];
     case 'android':
       return installed()
         ? [
-            { title: 'Appuyez longuement sur l’icône Seraing Athlé' },
+            { title: `Appuyez longuement sur l’icône ${APP_NAME}` },
             { title: 'Touchez « Infos sur l’appli » (ⓘ), puis « Notifications »' },
             { title: 'Activez « Autoriser les notifications »' },
             { title: 'Toujours rien ? Dans Chrome, ouvrez ⋮, Paramètres, Paramètres des sites, Notifications', note: 'Désactivez « Utiliser des messages plus discrets » et autorisez cronobots.github.io.' },
@@ -156,7 +160,7 @@ async function save(sub: PushSubscription, followed: Athlete[], force: boolean) 
     p_p256dh: keys?.p256dh,
     p_auth: keys?.auth,
     p_athletes: (await Promise.all(mine.map((a) => athleteKey(a.id)))).sort(),
-    p_groups: [...new Set(mine.map((a) => a.cat).filter(Boolean))].sort(),
+    p_groups: [...new Set([...mine.map((a) => a.cat), ...prefs.cats].filter(Boolean))].sort(),
     p_kinds: kindsOf(prefs),
   };
   const sig = JSON.stringify(body);
@@ -214,6 +218,12 @@ export async function refreshPush(followed: Athlete[]) {
   if (sub) await save(sub, followed, false);
 }
 export const savePushPrefs = (p: PushPrefs) => write(PREFS, JSON.stringify(p));
+export const clearPushPrefs = () => write(PREFS, null);
+/** Athlète qu'on ne suit plus : il ne reste pas muet si on le suit de nouveau. */
+export function unmute(id: string) {
+  const p = pushPrefs();
+  if (p.muted.includes(id)) savePushPrefs({ ...p, muted: p.muted.filter((x) => x !== id) });
+}
 
 /** Prévient quand l'autorisation change dans les réglages du téléphone. */
 export function watchPermission(cb: () => void): () => void {

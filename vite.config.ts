@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdirSync, statSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -71,10 +72,19 @@ function fontPreloadPlugin(): Plugin {
   };
 }
 
+/** Date du dernier changement publié : reconstruire sans rien changer ne crée pas une nouvelle version sur les téléphones. */
+function changed() {
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%cs', '--', '.', ':!public/data'], { encoding: 'utf8' }).trim() || new Date().toISOString().slice(0, 10);
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
 export default defineConfig({
   base: './',
   // Date de la version (bas des Réglages) : pour vérifier qu'un téléphone a bien la dernière
-  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
+  define: { __BUILD_TIME__: JSON.stringify(changed()) },
   plugins: [react(), fontPreloadPlugin(), serviceWorkerPlugin()],
   build: {
     target: 'es2020',

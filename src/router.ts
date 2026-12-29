@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { currentSpot, restoreSpot, type Spot } from './lib/scrollMemory';
+import { arrive } from './lib/kept';
 import { canTransition, navTransition, pageReady, type NavKind } from './lib/motion';
 
 /**
@@ -62,6 +63,7 @@ const latest = () => target ?? current;
 
 function show(next: Route, kind: NavKind, animate = true, spot: Spot = { y: 0 }) {
   if (kind === 'push' && isRoot(next) && isRoot(latest())) kind = 'tab';
+  arrive(kind === 'back');
   if (!animate || !canTransition()) {
     target = null;
     current = next;

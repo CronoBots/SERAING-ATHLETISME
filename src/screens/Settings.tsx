@@ -5,7 +5,9 @@ import { NotificationsSection } from '../components/Notifications';
 import { WhatsNewRow } from '../components/WhatsNew';
 import { NavBar, Row, Section, Segmented, SheetLayout, overlay } from '../components/ui';
 import { shortDate, time } from '../lib/format';
+import { hasActivities } from '../lib/activities';
 import { catName } from '../lib/model';
+import { hasPhotos } from '../lib/photo';
 import { type ThemePref, setThemePref, useThemePref } from '../lib/theme';
 import { navigate } from '../router';
 import { followed, forget, getState, stopDemo, useStore } from '../store';
@@ -20,7 +22,11 @@ const cell = (v: unknown) => {
 };
 function exportCsv() {
   const s = getState();
-  const list = followed(s).length ? followed(s) : s.athletes;
+  const list = followed(s);
+  if (!list.length) {
+    overlay.toast('Choisissez d’abord les athlètes à exporter', '👋');
+    return navigate('/athletes');
+  }
   const rows = list.flatMap((a) =>
     a.races.map((r) => [a.name, a.yob, catName(a.cat, a.sex), r.comp.date, r.comp.title, r.event.title, r.relay ? 'relais' : '', r.place, r.of, r.overall, r.overallOf, r.time == null ? '' : time(r.time), r.distance]),
   );
@@ -95,7 +101,7 @@ export function Settings() {
           <div className="card pad about">
             <p>Pas de compte, pas de publicité, pas de mesure d’audience. Les noms sont publiés chiffrés et ne se lisent qu’avec le lien d’invitation du club.</p>
             <p>Les photos et les activités GPS restent sur ce téléphone. Elles ne sont envoyées ni au club, ni à personne.</p>
-            <p>Avec les notifications, l’application enregistre l’adresse de notification du téléphone, un code par athlète suivi et leurs catégories, sans nom ni e-mail. Si l’activation échoue, l’erreur du navigateur est transmise au club.</p>
+            <p>Avec les notifications, l’application enregistre l’adresse de notification du téléphone, un code calculé à partir du nom de chaque athlète suivi et les catégories choisies ; ni le nom lui-même, ni e-mail. Si l’activation échoue, l’erreur du navigateur est transmise au club.</p>
             <p>
               Les résultats viennent des pages publiques d’
               <a href={TIMING.url} target="_blank" rel="noopener noreferrer">
@@ -119,7 +125,7 @@ export function Settings() {
               danger
               onClick={() =>
                 void overlay
-                  .confirm({ title: 'Retirer l’accès ?', message: 'Les athlètes suivis et la clé du club seront effacés de cet appareil. Il faudra le lien d’invitation pour revenir.', confirmLabel: 'Retirer l’accès', destructive: true })
+                  .confirm({ title: 'Retirer l’accès ?', message: `Les athlètes suivis et la clé du club seront effacés de cet appareil. Il faudra le lien d’invitation pour revenir.${hasPhotos() || hasActivities() ? ' Les photos et les activités GPS ajoutées ici seront aussi effacées, définitivement.' : ''}`, confirmLabel: 'Retirer l’accès', destructive: true })
                   .then((ok) => ok && forget())
               }
             />

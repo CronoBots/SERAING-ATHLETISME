@@ -22,7 +22,7 @@ type Speed = (typeof SPEEDS)[number];
  * l'arrivée sont justes ; ce qui s'est passé en chemin n'est pas publié, et l'écran le dit. Avec une trace GPS (`track`),
  * le parcours et l'allure de l'athlète sont les vrais.
  */
-export function Replay({ race, name, track }: { race: Race; name: string; track?: Sample[] | null }) {
+export function Replay({ race, name, track, feminine }: { race: Race; name: string; track?: Sample[] | null; feminine?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const theme = useTheme();
   const field = useMemo(() => fieldOf(race).filter((x) => x.row.time != null), [race]);
@@ -127,8 +127,17 @@ export function Replay({ race, name, track }: { race: Race; name: string; track?
   if (field.length < 2 || race.time == null || !race.distance) return null;
   const here = Math.round(own(t) * race.distance);
   const front = Math.round(doneAt(t, lead) * race.distance);
-  const status = t === 0 ? 'Touchez lecture pour voir la course' : t >= race.time ? `${name} est à l’arrivée : ${ordinal(race.place!)} en ${time(race.time)}` : here >= front ? `${name} court en tête` : `${name} est à ${front - here}\u00a0m de la tête`;
   const rank = rankAt(race, t, own(t));
+  const status =
+    t === 0
+      ? 'Touchez lecture pour voir la course'
+      : t >= race.time
+        ? `${name} est à l’arrivée : ${ordinal(race.place!, feminine)} en ${time(race.time)}`
+        : rank === 1
+          ? `${name} court en tête`
+          : front - here > 0
+            ? `${name} est à ${front - here}\u00a0m de la tête`
+            : `${name} est au contact de la tête`;
   const play = () => {
     if (on) return setOn(false);
     if (reducedMotion()) return setT((x) => (x >= last ? 0 : x >= lead ? last : lead));
@@ -137,7 +146,7 @@ export function Replay({ race, name, track }: { race: Race; name: string; track?
   };
   return (
     <div className="card replay">
-      <canvas ref={canvas} style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label={`Course rejouée : ${field.length} classés, ${name} termine ${ordinal(race.place!)}`} />
+      <canvas ref={canvas} style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label={`Course rejouée : ${field.length} classés, ${name} termine ${ordinal(race.place!, feminine)}`} />
       <div className="replay-now">
         <span>
           <small>Temps</small>
@@ -146,7 +155,7 @@ export function Replay({ race, name, track }: { race: Race; name: string; track?
         <span>
           <small>{rank == null ? 'Au départ' : t >= race.time ? 'Place officielle' : 'Position d’après le temps final'}</small>
           <b>
-            {rank == null ? race.of : ordinal(rank)} <em>{rank == null ? 'classés' : `sur ${race.of}`}</em>
+            {rank == null ? race.of : ordinal(rank, feminine)} <em>{rank == null ? 'classés' : `sur ${race.of}`}</em>
           </b>
         </span>
       </div>
@@ -157,7 +166,7 @@ export function Replay({ race, name, track }: { race: Race; name: string; track?
           </svg>
         </button>
         <div className="grow">
-          <input type="range" min={0} max={last} step={0.5} value={t} onChange={(e) => (setOn(false), setT(Number(e.target.value)))} aria-label="Moment de la course" style={{ '--p': `${(t / last) * 100}%` } as React.CSSProperties} />
+          <input type="range" min={0} max={Math.ceil(last * 2) / 2} step={0.5} value={t} onChange={(e) => (setOn(false), setT(Math.min(last, Number(e.target.value))))} aria-label="Moment de la course" style={{ '--p': `${(t / last) * 100}%` } as React.CSSProperties} />
           <p>
             {status}
           </p>

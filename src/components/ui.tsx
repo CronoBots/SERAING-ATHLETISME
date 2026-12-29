@@ -848,11 +848,11 @@ export function Runner({ size = 40, className = '' }: { size?: number; className
 }
 
 /** Place dans un classement, aux couleurs du podium. */
-export function PlaceLabel({ place, of }: { place: number | null; of?: number }) {
+export function PlaceLabel({ place, of, feminine }: { place: number | null; of?: number; feminine?: boolean }) {
   if (place == null) return <span className="place-pill none">–</span>;
   return (
     <span className={`place-pill${place <= 3 ? ` place-${place}` : ''}`}>
-      {ordinal(place)}
+      {ordinal(place, feminine)}
       {of ? <small>{`\u00a0/\u00a0${of}`}</small> : null}
     </span>
   );

@@ -21,11 +21,16 @@ L'application gratuite des athlètes de **Seraing Athlétisme** et de leurs fami
 | --- | --- | --- |
 | Résultats | [AB Timing](https://results.abtiming.be/public/) | week-end : toutes les 10 minutes en journée ; sinon chaque matin et chaque soir |
 | Records et nouvelles | [seraingathle.com](https://www.seraingathle.com) | chaque matin |
-| Calendrier, horaires, congés scolaires, contacts | `public/data/club.json` | à la main |
+| Cross du challenge : dates, adresses, heures de départ | [Comité provincial de Liège](https://cpliegelbfa.wordpress.com/challenge-cross/), recopié dans `public/data/club.json` | à la main |
+| Compétitions en salle, horaires, congés scolaires, contacts | site du club et LBFA, recopiés dans `public/data/club.json` | à la main |
 
 Le robot respecte le `robots.txt` d'AB Timing : une requête toutes les 10 secondes au plus, et une seule quand rien n'a changé. L'application cite sa source et renvoie vers la page officielle, qui seule fait foi.
 
 L'historique commence en octobre 2026, avec les plus anciennes compétitions publiées par AB Timing.
+
+## Quand la relève échoue
+
+Une page tronquée ou dont la forme a changé ne remplace jamais des résultats déjà publiés. Matin et soir, un échec rend le passage rouge dans Actions, et GitHub envoie un e-mail au propriétaire du dépôt. Après une correction du code, ou si l'organisateur a vraiment retiré des résultats : **Actions › Résultats et site › Run workflow**, cocher « Tout relire ».
 
 ## Notifications
 
@@ -34,6 +39,7 @@ L'historique commence en octobre 2026, avec les plus anciennes compétitions pub
 - Les abonnements sont dans un projet Supabase partagé avec d'autres applications : tables et fonctions `sa_…` (`supabase/migrations`), sans toucher au reste.
 - Le robot (`scripts/prevenir.mjs`) envoie une fois le site publié. Aucun secret dans GitHub : il s'identifie avec le jeton que GitHub signe pour ce workflow, vérifié par la fonction `sa-robot` (`supabase/functions`). **Renommer le dépôt ou `site.yml` demande de modifier cette fonction.**
 - Un message ne part qu'une fois. Les horaires dépendent de GitHub, qui lance parfois les passages en retard.
+- **Chaque mois d'août**, dans `public/data/club.json` : nouveaux horaires et leur fin de validité (`trainingsUntil`), congés, calendrier et heures de départ (`crossTimes`). Après `trainingsUntil`, les rappels d'entraînement s'arrêtent et l'application dit que les horaires sont à confirmer.
 - Congés scolaires (`holidays` dans `club.json`) : à compléter chaque année, sinon les rappels de l'école des jeunes partent aussi pendant les congés.
 
 ## Confidentialité

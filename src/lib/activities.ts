@@ -1,7 +1,7 @@
 /** Activités GPS des athlètes suivis : gardées sur ce téléphone seulement, jamais envoyées. */
 import { useMemo, useSyncExternalStore } from 'react';
 import { useStore } from '../store';
-import { type Activity, type Sample, matchRace } from './activity';
+import { type Activity, type Sample, matchRace, onClock } from './activity';
 import { courseOf, evenly, rounded } from './courses';
 import { soloOf } from './insights';
 import type { Athlete } from './model';
@@ -27,8 +27,13 @@ function write(list: Activity[]) {
   listeners.forEach((l) => l());
 }
 export const addActivity = (a: Activity) => write([a, ...read().filter((x) => !(x.athlete === a.athlete && x.start === a.start))]);
-export const renameActivity = (id: string, name: string) => write(read().map((x) => (x.id === id ? { ...x, name } : x)));
-export const removeActivity = (id: string) => write(read().filter((x) => x.id !== id));
+/** La même trace peut exister chez deux enfants, avec le même identifiant : l'athlète compte aussi. */
+const same = (a: Activity) => (x: Activity) => x.athlete === a.athlete && x.id === a.id;
+export const renameActivity = (a: Activity, name: string) => write(read().map((x) => (same(a)(x) ? { ...x, name } : x)));
+export const removeActivity = (a: Activity) => write(read().filter((x) => !same(a)(x)));
+/** Autre athlète qui a déjà une trace partie à la même seconde. */
+export const twinOf = (athlete: string, start: string) => read().find((x) => x.start === start && x.athlete !== athlete)?.athlete;
+export const hasActivities = () => read().length > 0;
 export function clearActivities() {
   try {
     localStorage.removeItem(KEY);
@@ -81,14 +86,9 @@ export function useActivities(athlete?: Athlete): Activity[] {
 export function useTrackOf(athlete: Athlete | undefined, raceKey: string | undefined): Sample[] | null {
   const list = useActivities(athlete);
   return useMemo(() => {
-    const race = athlete?.races.find((r) => r.key === raceKey);
-    if (!race) return null;
     for (const a of list) {
-      const m = matchRace(a, [race]);
-      if (!m) continue;
-      // Montre et chrono en désaccord : l'allure est ramenée au temps officiel, pour courir avec les autres
-      const k = m.exact ? 1 : race.time! / m.samples[m.samples.length - 1][0];
-      return k === 1 ? m.samples : m.samples.map(([t, ...x]): Sample => [t * k, ...x]);
+      const m = matchRace(a, athlete!.races);
+      if (m && m.race.key === raceKey) return onClock(m.samples, m.race.time!);
     }
     return null;
   }, [list, athlete, raceKey]);

@@ -16,6 +16,7 @@ PWA React + TypeScript + Vite, sans serveur ni compte. Textes, commentaires, com
 
 ## Repères
 - `scripts/abtiming.mjs`, `scripts/siteclub.mjs` : lecture des pages (fonctions pures, testées). `scripts/releve.mjs` : robot. `scripts/coffre.mjs` : clés.
+- iPhone : aucun élément fixe ne doit toucher le haut de l'écran sans dépasser 125 vh et avoir un contenu, sinon iOS fige sa couleur sous l'heure (voir `.sheet-backdrop`).
 - `src/lib/model.ts` : athlètes, places, relais, adversaires. Un athlète est reconnu par les mots de son nom, triés et sans accents (les relais écrivent « Nom Prénom »).
 - `src/lib/insights.ts` : progression, objectifs, bilan de saison, podiums (testé). Un recul d'un enfant ne s'affiche jamais en négatif. `src/components/Replay.tsx` : course rejouée à allure régulière, toujours annoncée comme une simulation ; la position en course (`rankAt`) est une estimation d'après les temps finaux et le dit.
 - `src/lib/courses.ts` : parcours officiels redessinés d'après les plans des organisateurs (Seraing et Spa 2026) ; WACO et Hautes-Fagnes 2026, minimes, relevés par GPS (`gps: true` : la forme seule, jamais les coordonnées, l'heure ni l'allure). Un nouveau plan se recopie point par point et s'ajoute à `PLANS` ; le test vérifie l'échelle.
@@ -23,7 +24,8 @@ PWA React + TypeScript + Vite, sans serveur ni compte. Textes, commentaires, com
 - `src/lib/photo.ts` : photo d'un athlète, gardée sur le téléphone, jamais envoyée.
 - `src/lib/activity.ts` (lecture GPX/TCX et calculs, testé), `src/lib/activities.ts` (mémoire du téléphone) : traces GPS d'enfants, jamais envoyées, jamais dans le dépôt ; pas de fond de carte en ligne, qui révélerait le lieu.
 - `src/store.ts` : état, lecture et déchiffrement. `src/screens/` : écrans. `src/styles/global.css` : tout le style.
-- `public/data/club.json` : calendrier, horaires, contacts, tenus à la main avec leurs sources.
+- `public/data/club.json` : calendrier, horaires, contacts, tenus à la main avec leurs sources. Cross du challenge, adresses et heures de départ (`crossTimes`, `times`) : comité provincial de Liège. `trainingsUntil` : fin de validité des horaires.
+- `src/lib/kept.ts` : onglet, catégorie et recherche retrouvés au retour. `src/sw-template.js` : hors connexion ; une copie rendue faute de réseau porte l'en-tête `x-copie`. `index.json` garde le compte des lignes (`counts`) : le robot refuse une page nettement plus pauvre.
 - Notifications : `src/lib/messages.ts` (textes et destinataires, testé), `src/lib/push.ts` (téléphone), `scripts/prevenir.mjs` (envoi), `supabase/` (base partagée avec d'autres applications : ne toucher qu'aux objets `sa_`).
 - `.github/workflows/site.yml` : relève, tests, publication, envoi des notifications.
 

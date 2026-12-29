@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { type Sample, along, curveOf, parseTrack, raceWindow, statsOf } from '../src/lib/activity.ts';
+import type { Race } from '../src/lib/model.ts';
+import { type Sample, along, curveOf, matchRace, onClock, parseTrack, raceWindow, statsOf } from '../src/lib/activity.ts';
 
 const T0 = Date.parse('2026-11-22T14:40:00Z');
 const DEG = 111194.93;
@@ -82,5 +83,25 @@ describe('Statistiques', () => {
     expect([c.pace.length, c.ele!.length, c.hr!.length]).toEqual([51, 51, 51]);
     expect(Math.max(...c.pace)).toBeLessThanOrEqual(900);
     expect(Math.round(c.pace[5])).toBe(250);
+  });
+
+  it('retire le trajet en voiture et un premier point faux', () => {
+    const drive = parseTrack(gpx(run(1300, (t) => (t <= 400 ? 3.9 : t <= 700 ? 1.2 : 10))));
+    expect(drive.samples[drive.samples.length - 1][0]).toBeGreaterThan(660);
+    expect(drive.samples[drive.samples.length - 1][0]).toBeLessThan(720);
+    expect(along(raceWindow(drive.samples, 400, 1550)!).pop()).toBeCloseTo(1560, -2);
+    const back = parseTrack(gpx(run(1300, (t) => (t <= 600 ? 10 : t <= 900 ? 1.2 : 3.9))));
+    expect(back.start).not.toBe(new Date(T0).toISOString());
+    const bad = run(400, () => 3.9);
+    bad[0] = [0, 50.004, 5, null, null];
+    expect(along(parseTrack(gpx(bad)).samples).pop()).toBeCloseTo(3.9 * 399, -1);
+  });
+  it('relie la bonne course quand il y en a deux le même jour, et cale la trace sur le chrono', () => {
+    const race = (key: string, time: number, distance: number) => ({ key, time, distance, relay: false, comp: { date: '2026-11-22' } }) as unknown as Race;
+    const both = [race('court', 640, 2550), race('long', 1640, 6550)];
+    const start = new Date(T0).toISOString();
+    expect(matchRace({ start, samples: run(1640, () => 4) }, both)?.race.key).toBe('long');
+    expect(matchRace({ start, samples: run(640, () => 4) }, both)?.race.key).toBe('court');
+    expect(onClock(run(388, () => 4), 404).pop()![0]).toBeCloseTo(404, 6);
   });
 });

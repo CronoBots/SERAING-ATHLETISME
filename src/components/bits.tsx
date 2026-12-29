@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { type Athlete, type Race, catName } from '../lib/model';
+import { type Athlete, type Race, catName, catSex } from '../lib/model';
 import type { CalendarEvent, CompInfo } from '../types';
-import { capital, countdown, dateRange, dayMonth, fromISO, gap, monthShort, pace, place, plural, time, weekday } from '../lib/format';
+import { capital, countdown, dateRange, fromISO, gap, monthShort, pace, place, plural, seasonDay, time, weekday } from '../lib/format';
 import { navigate } from '../router';
 import { type State, followed, getState, refresh, select, toggleFollow, useStore } from '../store';
 import { haptic } from '../lib/motion';
@@ -20,10 +20,16 @@ export function DateBlock({ iso, accent }: { iso: string; accent?: boolean }) {
   );
 }
 
+let again: ReturnType<typeof setTimeout> | undefined;
 /** Actualiser : relit les fichiers publiés, puis dit ce qui a changé. */
 export async function runRefresh(silent = false) {
   const fresh = await refresh();
   const s = getState();
+  // Copie affichée faute de réseau rapide : nouvel essai un peu plus tard
+  if (s.partial && navigator.onLine && !s.demo) {
+    clearTimeout(again);
+    again = setTimeout(() => document.visibilityState === 'visible' && void runRefresh(true), 20_000);
+  }
   if (fresh.length) {
     const names = [...new Set(fresh.map((f) => f.athlete.first))];
     overlay.toast(`Nouveaux résultats : ${names.slice(0, 3).join(', ')}${names.length > 3 ? '…' : ''}`, '🏃');
@@ -31,7 +37,7 @@ export async function runRefresh(silent = false) {
     if (s.athletes.some((a) => a.races.some((r) => ids.has(`${a.id}@${r.comp.id}`) && r.place != null && r.place <= 3))) overlay.celebrate();
   } else if (!silent) {
     if (s.demo) overlay.toast('Démonstration : résultats fictifs', 'ℹ️');
-    else if (s.partial || s.status === 'offline') overlay.toast('Pas de connexion : dernières données affichées', '⚠️');
+    else if (s.partial || s.status === 'offline') overlay.toast('Connexion faible ou coupée : dernières données affichées', '⚠️');
     else overlay.toast('Tout est à jour');
   }
 }
@@ -114,10 +120,13 @@ export const statusLabel = (s?: string) => (s ? (STATUS[s] ?? 'Non classé') : '
 
 /** Points de catégorie gagnés depuis la course précédente. Un recul ne s'affiche pas : ce sont des enfants. */
 export const Trend = ({ value }: { value: number }) => (
-  <span className="trend up" title="Part de la catégorie battue, depuis la course précédente" aria-label={`en progrès de ${value} points depuis la course précédente`}>
-    ▲ {value}&nbsp;pts
+  <span className="trend up" title="Part de la catégorie battue, depuis la course précédente" aria-label={`en progrès de ${plural(value, 'point')} depuis la course précédente`}>
+    ▲ {plural(value, 'pt')}
   </span>
 );
+
+/** « 1re » : course individuelle d'une athlète. */
+export const womanWins = (race: Race) => !race.relay && (catSex(race.row.cat) ?? race.event.sex) === 'W';
 
 /** Le résultat d'une course : place dans la catégorie, temps, écart avec la première place. */
 export function RaceLine({ race, who, athlete, open = athlete?.id, showEvent = true }: { race: Race; who?: ReactNode; athlete?: Athlete; /** Athlète dont la page de course s'ouvre ; sinon, le classement. */ open?: string; showEvent?: boolean }) {
@@ -130,7 +139,7 @@ export function RaceLine({ race, who, athlete, open = athlete?.id, showEvent = t
   ].filter(Boolean);
   return (
     <button type="button" className="row race-line" onClick={() => navigate(`${open ? `/performance/${open}` : '/course'}/${race.comp.id}/${race.event.id}`)}>
-      <PlaceLabel place={race.place} of={race.of} />
+      <PlaceLabel place={race.place} of={race.of} feminine={womanWins(race)} />
       <span className="row-body">
         <span className="row-title">{who ?? race.event.title}</span>
         {sub.length > 0 && <span className="row-sub">{sub.join(' · ')}</span>}
@@ -143,8 +152,9 @@ export function RaceLine({ race, who, athlete, open = athlete?.id, showEvent = t
   );
 }
 
-export const compSub = (c: CompInfo) => [dayMonth(c.date), place(c)].filter(Boolean).join(' · ');
+export const compSub = (c: CompInfo) => [seasonDay(c.date), place(c)].filter(Boolean).join(' · ');
 
+export const KINDS: Record<CalendarEvent['kind'], string> = { cross: 'Cross', indoor: 'En salle', other: 'Rendez-vous' };
 /** Compétition à venir du calendrier. */
 export function EventRow({ event, today }: { event: CalendarEvent; today: string }) {
   return (
@@ -155,7 +165,7 @@ export function EventRow({ event, today }: { event: CalendarEvent; today: string
         <span className="row-sub">{[event.end ? dateRange(event.start, event.end) : capital(weekday(event.start)), event.place].join(' · ')}</span>
         <span className="tl-badges">
           <span className="badge soon">{countdown(event.start, today)}</span>
-          <span className="badge">{event.kind === 'cross' ? 'Cross' : 'En salle'}</span>
+          <span className="badge">{KINDS[event.kind]}</span>
         </span>
       </span>
       <Icon name="chevronRight" className="chev" />

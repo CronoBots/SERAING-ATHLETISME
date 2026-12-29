@@ -44,12 +44,29 @@ void Promise.race([Promise.allSettled([first, fonts]), wait(4000)]).then(() => {
   }, Math.max(0, (getState().follow.length ? 300 : 700) - performance.now()));
 });
 
+// Morceau de l'application introuvable (version remplacée pendant qu'elle était ouverte) : elle se recharge, une fois par minute au plus
+window.addEventListener('vite:preloadError', () => {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('sa-relance')) < 60_000) return;
+    sessionStorage.setItem('sa-relance', String(Date.now()));
+    location.reload();
+  } catch {
+    /* stockage refusé : pas de relance, pour ne pas tourner en boucle */
+  }
+});
+
 if (import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) {
   // Nouvelle version : la page se recharge quand l'application passe en arrière-plan, jamais sous les yeux
   const had = !!navigator.serviceWorker.controller;
   let done = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!had || done) return;
+    // Première visite : les données lues avant l'arrivée du service worker sont redemandées, pour qu'il en garde la copie
+    if (!had && !done) {
+      done = true;
+      const seen = new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.includes('/data/')));
+      setTimeout(() => seen.forEach((u) => void fetch(u).catch(() => {})), 1500);
+    }
+    if (done) return;
     done = true;
     const reload = () => document.visibilityState === 'hidden' && location.reload();
     document.addEventListener('visibilitychange', reload);

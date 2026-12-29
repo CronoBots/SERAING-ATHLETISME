@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon';
 import { Replay } from '../components/Replay';
 import { Empty, NavBar, Row, Section, SheetLayout, overlay } from '../components/ui';
 import { removeActivity, renameActivity, useActivities } from '../lib/activities';
-import { type Activity, curveOf, matchRace, statsOf } from '../lib/activity';
+import { type Activity, curveOf, matchRace, onClock, statsOf } from '../lib/activity';
 import { distance, ordinal, time } from '../lib/format';
 import type { Athlete } from '../lib/model';
 import { goBack, navigate } from '../router';
@@ -16,7 +16,7 @@ const clock = (s: number) => time(Math.round(s)).replace(/[.,]0$/, '');
 function RenameSheet({ activity, close }: { activity: Activity; close: () => void }) {
   const [name, setName] = useState(activity.name);
   const save = () => {
-    renameActivity(activity.id, name.trim());
+    renameActivity(activity, name.trim());
     close();
   };
   return (
@@ -41,9 +41,10 @@ function Detail({ activity, athlete }: { activity: Activity; athlete: Athlete })
   const { match, samples, s, curve } = useMemo(() => {
     const match = matchRace(activity, athlete.races);
     const samples = match?.samples ?? activity.samples;
-    return { match, samples, s: statsOf(samples), curve: curveOf(samples) };
+    return { match, samples, s: statsOf(samples, !!match), curve: curveOf(samples) };
   }, [activity, athlete]);
   const race = match?.race;
+  const track = useMemo(() => (match ? onClock(match.samples, match.race.time!) : null), [match]);
   const share = async () => {
     setBusy(true);
     try {
@@ -132,7 +133,8 @@ function Detail({ activity, athlete }: { activity: Activity; athlete: Athlete })
       </Section>
       {race && (
         <Section title="Revoir la course">
-          <Replay race={race} name={athlete.first} track={samples} />
+          {/* Même trace que sur la page de la course : ramenée au temps officiel, pour courir avec les autres */}
+          <Replay race={race} name={athlete.first} track={track} feminine={athlete.sex === 'W'} />
         </Section>
       )}
       {s.efforts.length > 0 && (
@@ -182,7 +184,7 @@ function Detail({ activity, athlete }: { activity: Activity; athlete: Athlete })
                       onSelect: () => {
                         goBack(`/athlete/${athlete.id}`);
                         // Après le retour, pour ne pas montrer un écran vide
-                        setTimeout(() => removeActivity(activity.id), 400);
+                        setTimeout(() => removeActivity(activity), 400);
                       },
                     },
                   ],

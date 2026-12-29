@@ -41,6 +41,13 @@ export function removePhoto(id: string) {
   cache.set(id, null);
   emit();
 }
+export const hasPhotos = () => {
+  try {
+    return Object.keys(localStorage).some((k) => k.startsWith(KEY));
+  } catch {
+    return false;
+  }
+};
 export function clearPhotos() {
   try {
     for (const k of Object.keys(localStorage)) if (k.startsWith(KEY)) localStorage.removeItem(k);

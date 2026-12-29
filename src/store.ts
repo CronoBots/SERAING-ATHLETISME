@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import type { ClubInfo, ClubRecord, Comp, CompInfo, Index, NewsItem } from './types.ts';
 import { type Coffre, normalizeKey, openCoffre, unseal } from './lib/coffre.ts';
-import { type Athlete, buildAthletes } from './lib/model.ts';
+import { type Athlete, buildAthletes, tidy } from './lib/model.ts';
 import { demoData } from './lib/demo.ts';
 import { todayISO } from './lib/format.ts';
 import { clearActivities } from './lib/activities.ts';
+import { clearKept } from './lib/kept.ts';
 import { clearPhotos } from './lib/photo.ts';
-import { disablePush } from './lib/push.ts';
+import { clearPushPrefs, disablePush, unmute } from './lib/push.ts';
 
 /**
  * État de l'application. Rien n'est envoyé : les fichiers publiés par le robot sont lus, déchiffrés sur le téléphone
@@ -112,9 +113,14 @@ export const appUrl = () => `${location.origin}${location.pathname}`;
 /* ------------------------------------------------------------------ Lecture */
 
 const file = (name: string) => new URL(`./data/${name}`, document.baseURI).href;
+/** Réseau lent ou coupé pendant cette lecture : le service worker a rendu une copie. */
+let copied = false;
+/** Augmenté quand l'accès est retiré : une lecture en cours s'arrête sans rien réafficher. */
+let session = 0;
 async function fetchOk(name: string): Promise<Response> {
-  const res = await fetch(file(name), { cache: 'no-cache' });
+  const res = await fetch(file(name), { cache: 'no-cache', signal: AbortSignal.timeout?.(25_000) });
   if (!res.ok) throw new Error(`${name} : ${res.status}`);
+  if (res.headers.get('x-copie')) copied = true;
   return res;
 }
 const json = async <T>(name: string): Promise<T> => (await fetchOk(name)).json() as Promise<T>;
@@ -169,17 +175,19 @@ async function publicInfo() {
 
 async function load(): Promise<NewResult[]> {
   set({ refreshing: true });
-  await publicInfo();
+  copied = false;
+  const mine = session;
   let access: Awaited<ReturnType<typeof open>>;
   let index: Index;
   try {
-    [access, index] = await Promise.all([open(), json<Index>('index.json')]);
+    [access, index] = await Promise.all([open(), json<Index>('index.json'), publicInfo()]);
   } catch {
+    if (mine !== session) return [];
     if (state.status !== 'ready') set({ status: 'offline' });
     else set({ partial: true });
     return [];
   }
-  if (state.demo) return [];
+  if (state.demo || mine !== session) return [];
   if (access !== 'ok') {
     set({ status: access });
     return [];
@@ -192,12 +200,14 @@ async function load(): Promise<NewResult[]> {
       .filter((c) => c.club && (!comps.has(c.id) || old.get(c.id) !== c.revision))
       .map((c) =>
         secret<Comp>(`c/${c.id}.bin`).then(
-          (comp) => comps.set(c.id, comp),
+          (comp) => comps.set(c.id, tidy(comp)),
           () => missed.add(c.id),
         ),
       ),
   );
   let records = state.records;
+  // Réseau lent : une ancienne copie peut accompagner un index récent, elle garde alors son propre numéro
+  for (const c of index.comps) if (comps.has(c.id) && !missed.has(c.id) && comps.get(c.id)!.revision < c.revision) missed.add(c.id);
   let failed = missed.size > 0;
   if (index.hashes.records !== recordsHash || !records.length)
     try {
@@ -209,8 +219,8 @@ async function load(): Promise<NewResult[]> {
   // Un fichier manqué garde son ancien numéro : il sera relu au prochain passage
   const kept = missed.size ? { ...index, comps: index.comps.map((c) => (missed.has(c.id) ? { ...c, revision: -1 } : c)) } : index;
   // Démonstration ouverte pendant la lecture : elle garde l'écran
-  if (state.demo) return [];
-  set({ status: 'ready', index: kept, comps, records, partial: failed, athletes: athletesOf(kept, comps) });
+  if (state.demo || mine !== session) return [];
+  set({ status: 'ready', index: kept, comps, records, partial: failed || copied, athletes: athletesOf(kept, comps) });
   return freshResults();
 }
 
@@ -243,7 +253,10 @@ export async function openWith(text: string): Promise<boolean> {
 export function toggleFollow(id: string): boolean {
   const on = !state.follow.includes(id);
   const follow = on ? [...state.follow, id] : state.follow.filter((x) => x !== id);
-  if (!state.demo) local.set(FOLLOW, JSON.stringify(follow));
+  if (!state.demo) {
+    local.set(FOLLOW, JSON.stringify(follow));
+    if (!on) unmute(id);
+  }
   set({ follow });
   // Résultats déjà publiés d'un athlète qu'on commence à suivre : pas annoncés comme nouveaux
   if (!state.demo) freshResults();
@@ -265,9 +278,12 @@ export function stopDemo() {
 }
 /** Retire la clé et les athlètes suivis de ce téléphone. */
 export function forget() {
+  session++;
   void disablePush();
+  clearPushPrefs();
   clearPhotos();
   clearActivities();
+  clearKept();
   for (const k of [KEY, FOLLOW, SEEN]) local.set(k, null);
   clubKey = null;
   privateKey = null;

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { statusLabel } from '../components/bits';
+import { CLUB } from '../club';
+import { statusLabel, womanWins } from '../components/bits';
 import { useWide } from '../components/Desk';
 import { Icon } from '../components/Icon';
 import { Replay } from '../components/Replay';
@@ -7,7 +8,7 @@ import { Avatar, Empty, NavBar, PlaceLabel, Row, Section, overlay } from '../com
 import { useActivities, useTrackOf } from '../lib/activities';
 import { flat, matchRace } from '../lib/activity';
 import { courseOf } from '../lib/courses';
-import { dayMonth, distance, gap, longDate, ordinal, pace, place, time } from '../lib/format';
+import { distance, gap, longDate, ordinal, pace, place, plural, seasonDay, time } from '../lib/format';
 import { aroundOf, binsOf, clubmatesOf, goalsOf, soloOf, trendOf } from '../lib/insights';
 import { type Athlete, type Race, personId } from '../lib/model';
 import { navigate } from '../router';
@@ -53,7 +54,7 @@ function Detail({ athlete, race }: { athlete: Athlete; race: Race }) {
   const [busy, setBusy] = useState(false);
   const track = useTrackOf(athlete, race.key);
   const activities = useActivities(athlete);
-  const gps = useMemo(() => activities.find((a) => matchRace(a, [race])), [activities, race]);
+  const gps = useMemo(() => activities.find((a) => matchRace(a, athlete.races)?.race.key === race.key), [activities, athlete, race]);
   const done = !race.row.status && race.time != null;
   const solo = soloOf(athlete);
   const trend = trendOf(athlete, race);
@@ -101,7 +102,7 @@ function Detail({ athlete, race }: { athlete: Athlete; race: Race }) {
               <b className="word">{statusLabel(race.row.status) || 'Non classé'}</b>
             </p>
           )}
-          {trend != null && trend > 0 && <span className="badge gain-badge">▲ {trend} pts depuis la course précédente</span>}
+          {trend != null && trend > 0 && <span className="badge gain-badge">▲ {plural(trend, 'pt')} depuis la course précédente</span>}
         </div>
         {facts.length > 0 && (
           <dl className="act-stats">
@@ -126,7 +127,7 @@ function Detail({ athlete, race }: { athlete: Athlete; race: Race }) {
         <Section title="L’équipe">
           <div className="list">
             {race.row.members.map((m) => {
-              const a = athletes.find((x) => x.id === personId(m.name));
+              const a = m.club === CLUB.code ? athletes.find((x) => x.id === personId(m.name)) : undefined;
               return a ? <Row key={m.name} title={a.name} chevron onClick={() => navigate(`/athlete/${a.id}`)} /> : <Row key={m.name} title={m.name} />;
             })}
           </div>
@@ -134,7 +135,7 @@ function Detail({ athlete, race }: { athlete: Athlete; race: Race }) {
       )}
       {done && !race.relay && race.distance && (
         <Section title="Revoir la course">
-          <Replay race={race} name={athlete.first} track={track} />
+          <Replay race={race} name={athlete.first} track={track} feminine={athlete.sex === 'W'} />
         </Section>
       )}
       {gps && (
@@ -171,7 +172,7 @@ function Detail({ athlete, race }: { athlete: Athlete; race: Race }) {
               const me = x.row === race.row;
               return (
                 <div className={`row race-line${me ? ' me' : ''}`} key={x.pos + x.row.name}>
-                  <PlaceLabel place={x.pos} />
+                  <PlaceLabel place={x.pos} feminine={womanWins(race)} />
                   <span className="row-body">
                     <span className="row-title">
                       {x.row.name} {!race.relay && <span className="club-code">{x.row.club}</span>}
@@ -198,12 +199,12 @@ function Detail({ athlete, race }: { athlete: Athlete; race: Race }) {
               <button type="button" className={`row compare${r.key === race.key ? ' me' : ''}`} key={r.key} aria-current={r.key === race.key || undefined} onClick={() => navigate(perfPath(athlete.id, r))}>
                 <span className="row-body">
                   <span className="row-title">{r.comp.title}</span>
-                  <span className="row-sub">{[dayMonth(r.comp.date), r.distance && distance(r.distance), r.distance && r.time && pace(r.time, r.distance)].filter(Boolean).join(' · ')}</span>
+                  <span className="row-sub">{[seasonDay(r.comp.date), r.distance && distance(r.distance), r.distance && r.time && pace(r.time, r.distance)].filter(Boolean).join(' · ')}</span>
                   <span className="duel-bar" aria-hidden="true">
                     <i style={{ width: `${r.beaten ?? 0}%` }} />
                   </span>
                 </span>
-                <PlaceLabel place={r.place} of={r.of} />
+                <PlaceLabel place={r.place} of={r.of} feminine={womanWins(r)} />
               </button>
             ))}
           </div>
@@ -214,7 +215,7 @@ function Detail({ athlete, race }: { athlete: Athlete; race: Race }) {
           <div className="list">
             {mates.map((m) => (
               <button type="button" className="row race-line" key={m.athlete.id} onClick={() => navigate(perfPath(m.athlete.id, m.race))}>
-                <PlaceLabel place={m.race.place} of={m.race.of} />
+                <PlaceLabel place={m.race.place} of={m.race.of} feminine={womanWins(m.race)} />
                 <span className="row-body">
                   <span className="row-title">{m.athlete.name}</span>
                 </span>

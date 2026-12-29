@@ -36,7 +36,7 @@ export function calendarFile(events: CalendarEvent[], now = new Date()): string 
     `DTSTART;VALUE=DATE:${compact(e.start)}`,
     `DTEND;VALUE=DATE:${compact(next(e.end ?? e.start))}`,
     `SUMMARY:${esc(e.name)}`,
-    `LOCATION:${esc(e.place)}`,
+    `LOCATION:${esc(e.address ?? e.place)}`,
     ...(e.note ? [`DESCRIPTION:${esc(e.note)}`] : []),
     'END:VEVENT',
   ]);

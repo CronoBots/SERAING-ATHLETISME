@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { lock, unlock } from '../scripts/prevenir.mjs';
 import { type Subscription, athleteKey, messagesFor, newsMessages, reminders, resultMessages } from '../src/lib/messages.ts';
 import { personId } from '../src/lib/model.ts';
+import { startsOf, trainingsOn } from '../src/lib/trainings.ts';
 import type { ClubInfo, Comp, CompInfo, ResultRow } from '../src/types.ts';
 
 const info: CompInfo = { id: 'c1', date: '2027-01-03', title: 'Cross d’Essai', series: '', place: 'Bois', organizer: '', revision: 1, events: 1, results: true, official: true, club: true };
@@ -70,5 +71,22 @@ describe('Notifications', () => {
 
   it('se lance avec Node seul, comme dans le workflow (Vitest accepte des imports que Node refuse)', () => {
     expect(execFileSync('node', ['--no-warnings', 'scripts/prevenir.mjs', 'envoyer'], { encoding: 'utf8' })).toContain('rien à envoyer');
+  });
+
+  it('n’annonce plus d’entraînement quand les horaires sont périmés', () => {
+    expect(trainingsOn({ ...club, trainingsUntil: '2027-08-31' }, '2027-06-02')).toHaveLength(2);
+    expect(reminders({ ...club, trainingsUntil: '2027-08-31' }, '2027-09-15', 'veille')).toEqual([]);
+  });
+
+  it('donne l’heure de départ de chaque athlète dans club.json', async () => {
+    const real = (await import('../public/data/club.json')).default as unknown as ClubInfo;
+    const event = real.calendar.find((e) => e.times)!;
+    const at = (cat: string, sex: 'M' | 'W', yob: number) => startsOf(real, event, { cat, sex, yob }).map((x) => x.at);
+    expect([at('MIN', 'W', 2015), at('BEN', 'M', 2018), at('SCO', 'W', 2010), at('MAS', 'M', 1980), at('CAD', 'W', 2013)]).toEqual([['15:40'], ['15:01'], ['13:55'], ['13:15'], ['12:15']]);
+    // Une adresse pour chaque cross du challenge, et des sources connues
+    for (const e of real.calendar) {
+      expect(real.calendarSources.map((s) => s.id)).toContain(e.source);
+      if (e.times) expect(e.address).toMatch(/\d{4} /);
+    }
   });
 });

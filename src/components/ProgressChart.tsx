@@ -1,13 +1,16 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Race } from '../lib/model';
-import { dayMonth, ordinal } from '../lib/format';
+import { ordinal, seasonDay, seasonOf, shortDate } from '../lib/format';
+
+/** « 11/26 » : assez court pour l'axe, sans confondre deux saisons. */
+const monthYearShort = (iso: string) => `${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
 
 /**
  * Part de la catégorie battue, cross après cross. Les parcours n'ont ni la même distance ni le même terrain : les
  * temps ne se comparent pas d'un cross à l'autre, la place parmi les autres oui. Une seule série : pas de légende.
  * Les mêmes chiffres sont dans la liste des résultats, juste dessous.
  */
-export function ProgressChart({ races }: { races: Race[] }) {
+export function ProgressChart({ races, feminine }: { races: Race[]; feminine?: boolean }) {
   const pts = races.filter((r) => !r.relay && r.beaten != null).reverse();
   const box = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(340);
@@ -20,6 +23,7 @@ export function ProgressChart({ races }: { races: Race[] }) {
     return () => ro.disconnect();
   }, []);
   if (pts.length < 2) return null;
+  const manySeasons = new Set(pts.map((p) => seasonOf(p.comp.date))).size > 1;
   const H = 190;
   const [l, r, t, b] = [34, 26, 26, 28];
   const x = (i: number) => l + ((W - l - r) * i) / (pts.length - 1);
@@ -36,7 +40,7 @@ export function ProgressChart({ races }: { races: Race[] }) {
       <p className="progress-read" aria-live="polite">
         <b>{`${cur.beaten}\u00a0%`}</b> de la catégorie derrière
         <span>
-          {cur.comp.title} · {ordinal(cur.place!)} sur {cur.of}
+          {[cur.comp.title, manySeasons && shortDate(cur.comp.date)].filter(Boolean).join(', ')} · {ordinal(cur.place!, feminine)} sur {cur.of}
         </span>
       </p>
       <div
@@ -71,7 +75,7 @@ export function ProgressChart({ races }: { races: Race[] }) {
               <circle cx={x(i)} cy={y(p.beaten!)} r={i === at ? 6.5 : 4.5} className="dot" />
               {(pts.length - 1 - i) % step === 0 && (
                 <text x={x(i)} y={H - 8} textAnchor="middle">
-                  {dayMonth(p.comp.date)}
+                  {manySeasons ? monthYearShort(p.comp.date) : seasonDay(p.comp.date)}
                 </text>
               )}
             </g>

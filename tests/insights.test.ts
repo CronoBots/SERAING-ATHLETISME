@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoData } from '../src/lib/demo.ts';
-import { rankAt, aroundOf, binsOf, clubmatesOf, doneAt, fieldOf, goalsOf, medalTable, risersOf, seasonOf, seasonRecap, soloOf, trendOf } from '../src/lib/insights.ts';
+import { isRound, rankAt, aroundOf, binsOf, clubmatesOf, doneAt, fieldOf, goalsOf, medalTable, risersOf, seasonOf, seasonRecap, soloOf, trendOf } from '../src/lib/insights.ts';
 import { buildAthletes } from '../src/lib/model.ts';
 import type { Comp, CompInfo, ResultRow } from '../src/types.ts';
 
@@ -65,5 +65,9 @@ describe('Progression et objectifs', () => {
     const table = medalTable(buildAthletes(d.index.comps.map((c) => ({ info: c, comp: d.comps.get(c.id)! }))), '2026/27');
     expect(table.length).toBeGreaterThan(3);
     expect(table[0].medals[0]).toBeGreaterThanOrEqual(table[1].medals[0]);
+  });
+
+  it('ne compte pas le cross relais dans le challenge', () => {
+    expect(['Cross relais du RFCL', 'Cross de Spa'].map((title) => isRound({ title, series: 'Challenge de Cross - 2026/2027' }))).toEqual([false, true]);
   });
 });

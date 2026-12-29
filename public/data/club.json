@@ -102,14 +102,19 @@
   "officeNote": "Horaire de novembre à août. En septembre et octobre : mardi 17 h – 18 h 30, mercredi 15 h – 18 h 30, samedi 9 h – 12 h 30.",
   "calendarSources": [
     {
+      "id": "cpl",
+      "label": "Comité provincial de Liège, challenge des cross",
+      "url": "https://cpliegelbfa.wordpress.com/challenge-cross/"
+    },
+    {
       "id": "club",
       "label": "seraingathle.com",
       "url": "https://www.seraingathle.com/post/les-comp%C3%A9titions"
     },
     {
-      "id": "info",
-      "label": "info-sports.be, d’après le calendrier de la LBFA",
-      "url": "https://www.info-sports.be/saison-cross-2026-2027-wallonie-luxembourg.html"
+      "id": "lbfa",
+      "label": "LBFA, calendrier des championnats",
+      "url": "https://www.lbfa.be/fr/nationaux"
     }
   ],
   "calendar": [
@@ -118,7 +123,9 @@
       "name": "Cross de Huy",
       "place": "Amay",
       "kind": "cross",
-      "source": "info"
+      "source": "cpl",
+      "address": "Chaussée de Tongres 235, 4540 Amay",
+      "times": true
     },
     {
       "start": "2027-01-09",
@@ -131,9 +138,11 @@
     {
       "start": "2027-01-10",
       "name": "Cross de Herve",
-      "place": "Herve, stade communal",
+      "place": "Charneux (Herve), terrain de football",
       "kind": "cross",
-      "source": "info"
+      "source": "cpl",
+      "address": "Terrain de football, Cour Beaupré, 4654 Charneux",
+      "times": true
     },
     {
       "start": "2027-01-16",
@@ -155,8 +164,9 @@
       "name": "CrossCup de Hannut",
       "place": "Hannut, stade Lucien Gustin",
       "kind": "cross",
-      "note": "Championnat LBFA de cross",
-      "source": "club"
+      "note": "Championnat LBFA de cross, aussi manche du challenge provincial. Horaire propre à la CrossCup.",
+      "source": "cpl",
+      "address": "Stade Lucien Gustin, Chemin d’Avernas, 4280 Hannut"
     },
     {
       "start": "2027-01-30",
@@ -170,7 +180,10 @@
       "name": "Cross de Malmedy",
       "place": "Malmedy",
       "kind": "cross",
-      "source": "info"
+      "source": "cpl",
+      "address": "Avenue du Pont de Warche 1, 4960 Malmedy",
+      "times": true,
+      "note": "Championnat provincial de cross : 5 points de bonus au challenge. Podium réservé aux licenciés de la province, avec le dossard officiel."
     },
     {
       "start": "2027-02-06",
@@ -200,7 +213,9 @@
       "name": "Cross des Roches",
       "place": "Flémalle",
       "kind": "cross",
-      "source": "info"
+      "source": "cpl",
+      "address": "Piste Paul Roekaerts, rue du Beau Site, 4400 Flémalle",
+      "times": true
     },
     {
       "start": "2027-02-14",
@@ -224,11 +239,44 @@
       "source": "club"
     },
     {
+      "start": "2027-03-06",
+      "name": "Championnat de Belgique indoor cadets et scolaires",
+      "place": "Louvain-la-Neuve",
+      "kind": "indoor",
+      "source": "lbfa"
+    },
+    {
       "start": "2027-03-07",
       "name": "Cross du sucre",
       "place": "Oreye, château d’Otrange",
       "kind": "cross",
-      "source": "info"
+      "source": "cpl",
+      "address": "Château d’Otrange, rue des Combattants, 4360 Oreye",
+      "times": true,
+      "note": "Dernière manche du challenge, avec 5 points de bonus. Remise des médailles aux benjamins, pupilles et minimes : il faut être présent."
+    },
+    {
+      "start": "2027-03-07",
+      "name": "Championnat de Belgique indoor juniors et espoirs",
+      "place": "Gand",
+      "kind": "indoor",
+      "source": "lbfa"
+    },
+    {
+      "start": "2027-03-13",
+      "name": "Championnat LBFA de lancers longs d’hiver",
+      "place": "Mouscron",
+      "kind": "other",
+      "source": "lbfa"
+    },
+    {
+      "start": "2027-03-19",
+      "name": "Remise des prix du challenge de cross",
+      "place": "Malmedy, hall omnisports",
+      "address": "Avenue du Pont de Warche 1, 4960 Malmedy",
+      "kind": "other",
+      "note": "Vendredi, 19 h 45 pour les benjamins, pupilles et minimes, 21 h pour les autres. Pour les 5 premiers de chaque catégorie, présence obligatoire. Le tableau du comité indique aussi le 20 mars : date à vérifier.",
+      "source": "cpl"
     }
   ],
   "holidays": [
@@ -251,6 +299,176 @@
       "from": "2027-07-03",
       "to": "2027-08-22",
       "name": "vacances d’été"
+    }
+  ],
+  "trainingsUntil": "2027-08-31",
+  "crossTimes": [
+    {
+      "at": "12:00",
+      "label": "Cross court hommes",
+      "cats": []
+    },
+    {
+      "at": "12:15",
+      "label": "Cadettes et cross court dames",
+      "cats": [
+        "CAD"
+      ],
+      "sex": "W"
+    },
+    {
+      "at": "12:35",
+      "label": "Cadets",
+      "cats": [
+        "CAD"
+      ],
+      "sex": "M"
+    },
+    {
+      "at": "12:50",
+      "label": "Scolaires garçons",
+      "cats": [
+        "SCO"
+      ],
+      "sex": "M"
+    },
+    {
+      "at": "13:15",
+      "label": "Juniors, espoirs, seniors et masters hommes",
+      "cats": [
+        "JUN",
+        "ESP",
+        "SEN",
+        "MAS"
+      ],
+      "sex": "M"
+    },
+    {
+      "at": "13:55",
+      "label": "Scolaires filles, juniors, espoirs, seniors et masters dames",
+      "cats": [
+        "SCO",
+        "JUN",
+        "ESP",
+        "SEN",
+        "MAS"
+      ],
+      "sex": "W"
+    },
+    {
+      "at": "14:35",
+      "label": "Kangourous, si le club l’organise",
+      "cats": [
+        "KAN"
+      ]
+    },
+    {
+      "at": "14:40",
+      "label": "Benjamines 2019",
+      "cats": [
+        "BEN"
+      ],
+      "sex": "W",
+      "yob": 2019
+    },
+    {
+      "at": "14:47",
+      "label": "Benjamines 2018",
+      "cats": [
+        "BEN"
+      ],
+      "sex": "W",
+      "yob": 2018
+    },
+    {
+      "at": "14:54",
+      "label": "Benjamins 2019",
+      "cats": [
+        "BEN"
+      ],
+      "sex": "M",
+      "yob": 2019
+    },
+    {
+      "at": "15:01",
+      "label": "Benjamins 2018",
+      "cats": [
+        "BEN"
+      ],
+      "sex": "M",
+      "yob": 2018
+    },
+    {
+      "at": "15:08",
+      "label": "Pupilles filles 2017",
+      "cats": [
+        "PUP"
+      ],
+      "sex": "W",
+      "yob": 2017
+    },
+    {
+      "at": "15:16",
+      "label": "Pupilles filles 2016",
+      "cats": [
+        "PUP"
+      ],
+      "sex": "W",
+      "yob": 2016
+    },
+    {
+      "at": "15:24",
+      "label": "Pupilles garçons 2017",
+      "cats": [
+        "PUP"
+      ],
+      "sex": "M",
+      "yob": 2017
+    },
+    {
+      "at": "15:32",
+      "label": "Pupilles garçons 2016",
+      "cats": [
+        "PUP"
+      ],
+      "sex": "M",
+      "yob": 2016
+    },
+    {
+      "at": "15:40",
+      "label": "Minimes filles 2015",
+      "cats": [
+        "MIN"
+      ],
+      "sex": "W",
+      "yob": 2015
+    },
+    {
+      "at": "15:50",
+      "label": "Minimes filles 2014",
+      "cats": [
+        "MIN"
+      ],
+      "sex": "W",
+      "yob": 2014
+    },
+    {
+      "at": "16:00",
+      "label": "Minimes garçons 2015",
+      "cats": [
+        "MIN"
+      ],
+      "sex": "M",
+      "yob": 2015
+    },
+    {
+      "at": "16:10",
+      "label": "Minimes garçons 2014",
+      "cats": [
+        "MIN"
+      ],
+      "sex": "M",
+      "yob": 2014
     }
   ]
 }

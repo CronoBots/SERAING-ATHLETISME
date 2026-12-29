@@ -36,6 +36,9 @@ export function parseTrack(xml: string): { start: string; samples: Sample[] } {
   }
   if (raw.length < 10) throw new Error(blocks?.length ? 'Ce fichier ne contient pas les heures de passage : c’est un itinéraire, pas une course enregistrée.' : 'Aucune trace GPS dans ce fichier.');
   raw.sort((a, b) => a.at - b.at);
+  // Premier point faux, loin de la course : les suivants le contredisent et s'accordent entre eux
+  const jump = (a: number, b: number) => metres(raw[a].s, raw[b].s) / Math.max(0.5, (raw[b].at - raw[a].at) / 1000) > 12;
+  while (raw.length > 10 && jump(0, 1) && jump(0, 2) && !jump(1, 2)) raw.shift();
   const t0 = raw[0].at;
   const samples: Sample[] = [];
   for (const { at, s } of raw) {
@@ -47,7 +50,36 @@ export function parseTrack(xml: string): { start: string; samples: Sample[] } {
     samples.push([t, s[1], s[2], s[3], s[4]]);
   }
   if (samples.length < 10) throw new Error('La trace GPS est trop courte.');
-  return { start: new Date(t0).toISOString(), samples: thin(samples) };
+  const foot = onFoot(samples);
+  const from = foot[0][0];
+  return { start: new Date(t0 + from * 1000).toISOString(), samples: thin(foot.map(([t, ...x]): Sample => [t - from, ...x])) };
+}
+
+/**
+ * Montre oubliée pendant le trajet en voiture : on garde le morceau à pied le plus long. Un véhicule se reconnaît à plus de
+ * 29 km/h tenus 40 secondes (personne au club ne court 320 m en 40 s) ; il s'étend tant que l'allure dépasse la marche.
+ */
+function onFoot(s: Sample[]): Sample[] {
+  const ts = s.map((x) => x[0]);
+  const d = along(s);
+  const end = ts[ts.length - 1];
+  const speed = (t: number, span: number) => {
+    const [a, b] = [Math.max(0, t - span / 2), Math.min(end, t + span / 2)];
+    return b - a < span * 0.6 ? 0 : (at(ts, d, b) - at(ts, d, a)) / (b - a);
+  };
+  const car = ts.map((t) => speed(t, 40) > 8);
+  if (!car.includes(true)) return s;
+  for (let i = 1; i < s.length; i++) if (car[i - 1] && speed(ts[i], 20) > 2.5) car[i] = true;
+  for (let i = s.length - 2; i >= 0; i--) if (car[i + 1] && speed(ts[i], 20) > 2.5) car[i] = true;
+  let best = { from: 0, to: 0, d: 0 };
+  for (let i = 0; i < s.length; i++) {
+    if (car[i]) continue;
+    const from = i;
+    while (i + 1 < s.length && !car[i + 1]) i++;
+    if (d[i] - d[from] > best.d) best = { from, to: i, d: d[i] - d[from] };
+  }
+  const kept = s.slice(best.from, best.to + 1);
+  return best.d >= 400 && kept.length >= 10 ? kept : s;
 }
 
 /** Au plus 2 000 points : une longue sortie tient dans la mémoire du téléphone. */
@@ -165,7 +197,8 @@ const EFFORTS: [number, string][] = [
   [10000, '10 km'],
 ];
 
-export function statsOf(s: Sample[]): Stats {
+/** `race` : l'allure d'une course se compte sur tout le temps, arrêts compris. */
+export function statsOf(s: Sample[], race = false): Stats {
   const ts = s.map((x) => x[0]);
   const d = along(s);
   const distance = d[d.length - 1];
@@ -210,7 +243,7 @@ export function statsOf(s: Sample[]): Stats {
     distance,
     seconds,
     moving,
-    pace: distance ? (moving / distance) * 1000 : 0,
+    pace: distance ? ((race ? seconds : moving) / distance) * 1000 : 0,
     climb,
     hrAvg: hrs.length > s.length / 2 ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : null,
     hrMax: hrs.length > s.length / 2 ? Math.max(...hrs) : null,
@@ -269,12 +302,24 @@ export const dayOf = (iso: string) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+/** Trace mise au temps officiel : la montre et le chrono ne partent et ne s'arrêtent jamais exactement ensemble. */
+export function onClock(s: Sample[], official: number): Sample[] {
+  const k = official / s[s.length - 1][0];
+  return Math.abs(k - 1) < 1e-6 ? s : s.map(([t, ...x]): Sample => [t * k, ...x]);
+}
+
 /** La course officielle du même jour qui correspond à l'enregistrement ; `exact` : la montre et le chrono officiel sont d'accord. */
 export function matchRace(a: Pick<Activity, 'start' | 'samples'>, races: Race[]): { race: Race; samples: Sample[]; exact: boolean } | null {
-  for (const race of races) {
-    if (race.relay || race.time == null || !race.distance || race.comp.date !== dayOf(a.start)) continue;
+  const found = races.flatMap((race) => {
+    if (race.relay || race.time == null || !race.distance || race.comp.date !== dayOf(a.start)) return [];
     const samples = raceWindow(a.samples, race.time, race.distance);
-    if (samples) return { race, samples, exact: samples[samples.length - 1][0] < race.time * 1.02 };
-  }
-  return null;
+    if (!samples) return [];
+    const run = along(samples);
+    return [{ race, samples, exact: samples[samples.length - 1][0] < race.time * 1.02, off: Math.abs(run[run.length - 1] / race.distance - 1) }];
+  });
+  // Deux courses le même jour : une longue contient toujours la courte, donc la plus longue qui colle ; sinon la plus proche
+  const good = found.filter((x) => x.off < 0.1).sort((x, y) => y.race.distance! - x.race.distance!)[0] ?? found.sort((x, y) => x.off - y.off)[0];
+  if (!good) return null;
+  const { off: _, ...match } = good;
+  return match;
 }

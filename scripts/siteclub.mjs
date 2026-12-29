@@ -48,8 +48,10 @@ export function parseRecords(html, sex) {
       if (!perf.length || /^performance/i.test(perf[0])) continue;
       last = event.join(' ') || last;
       const base = { sex, cat, group, event: last };
+      // Autant de noms d'épreuve que de performances (« 3000m », « 3000m (Indoor) ») : chacune le sien
+      const own = event.length === perf.length ? event : [];
       // Deux records dans la même case (en salle et dehors, deux âges de masters) : une ligne chacun
-      if (perf.length > 1 && perf.length === athlete.length) perf.forEach((p, i) => out.push({ ...base, perf: p, athlete: athlete[i], year: year[i] ?? '' }));
+      if (perf.length > 1 && perf.length === athlete.length) perf.forEach((p, i) => out.push({ ...base, event: own[i] ?? last, perf: p, athlete: athlete[i], year: year[i] ?? '' }));
       else out.push({ ...base, perf: perf.join(' '), athlete: athlete.join(' '), year: year.join(' ') });
     }
   }

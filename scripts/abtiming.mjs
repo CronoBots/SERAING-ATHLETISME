@@ -68,9 +68,15 @@ export function parseMeta(meta) {
   return out;
 }
 
+/** Code de club : la page écrit parfois « Ser » pour « SER ». */
+const clubOf = (html) => text(html).toUpperCase();
+
 function parseTable(html) {
   const head = [...(pick(/<thead>([\s\S]*?)<\/thead>/, html) ?? '').matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => text(m[1]));
   const body = pick(/<tbody>([\s\S]*?)<\/tbody>/, html) ?? '';
+  // Colonne renommée : une erreur, pas des résultats sans temps
+  if (/<tr\b/.test(body) && !(head.includes('#') && head.includes('Temps') && (head.includes('Athlète') || head.includes('Équipe'))))
+    throw new Error('colonnes inconnues, la page a peut-être changé de forme');
   return [...body.matchAll(/<tr class="([^"]*)"[^>]*>([\s\S]*?)<\/tr>/g)]
     .map(([, cls, tr]) => {
       const cells = [...tr.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1]);
@@ -83,7 +89,7 @@ function parseTable(html) {
         pos,
         bib: text(pick(/class="bib-num">([\s\S]*?)<\/span>/, col('Dossard')) ?? col('Dossard')),
         name: text(team ? (pick(/class="team-name">([\s\S]*?)<\/span>/, team) ?? '') : col('Athlète')),
-        club: text(col('Club')),
+        club: clubOf(col('Club')),
         cat: text(col('Cat.')),
         time: seconds(time),
       };
@@ -96,7 +102,7 @@ function parseTable(html) {
         row.members = [...team.matchAll(/class="team-member">([\s\S]*?)<\/div>/g)].map((m) => ({
           bib: text(pick(/class="tm-bib">([\s\S]*?)<\/span>/, m[1]) ?? ''),
           name: text(pick(/class="tm-name">([\s\S]*?)<\/span>/, m[1]) ?? ''),
-          club: text(pick(/class="tm-club">([\s\S]*?)<\/span>/, m[1]) ?? ''),
+          club: clubOf(pick(/class="tm-club">([\s\S]*?)<\/span>/, m[1]) ?? ''),
         }));
       return row;
     })
@@ -139,6 +145,14 @@ export function parseCompetition(html) {
     });
   return { revision: Number(pick(/data-revision="(\d+)"/, html) ?? 0), updated: pick(/data-updated="([^"]*)"/, html) ?? '', events };
 }
+
+/** Ce que contient une compétition : gardé dans l'index, pour repérer une page tronquée au passage suivant. */
+export const countsOf = (comp, code) => {
+  const rows = comp.events.flatMap((e) => e.rows);
+  return { races: comp.events.length, rows: rows.length, times: rows.filter((r) => r.time != null).length, ours: rows.filter((r) => inClub(r, code)).length };
+};
+/** Nouvelle lecture nettement plus pauvre que la précédente : une course en moins, ou plus de 20 % de lignes, de temps ou d'athlètes du club perdus. */
+export const poorer = (now, before) => !!before && (now.races < before.races || ['rows', 'times', 'ours'].some((k) => now[k] < before[k] * 0.8));
 
 /** Un athlète du club dans une ligne (individuel) ou une équipe de relais. */
 export const inClub = (row, code) => row.club === code || !!row.members?.some((m) => m.club === code);

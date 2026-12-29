@@ -14,7 +14,13 @@
    "events": 10,
    "results": true,
    "official": true,
-   "club": true
+   "club": true,
+   "counts": {
+    "races": 10,
+    "rows": 178,
+    "times": 178,
+    "ours": 20
+   }
   },
   {
    "id": "46a84f41-8c6c-4a03-8e2d-37ce6a922ec9",
@@ -53,7 +59,13 @@
    "events": 18,
    "results": true,
    "official": true,
-   "club": true
+   "club": true,
+   "counts": {
+    "races": 18,
+    "rows": 605,
+    "times": 584,
+    "ours": 38
+   }
   },
   {
    "id": "d1c776d1-49cb-481e-ac93-64849cd5c9a7",
@@ -79,7 +91,13 @@
    "events": 18,
    "results": true,
    "official": true,
-   "club": true
+   "club": true,
+   "counts": {
+    "races": 18,
+    "rows": 841,
+    "times": 841,
+    "ours": 113
+   }
   },
   {
    "id": "76f0a573-b244-418a-952f-f8ac70813b21",
@@ -118,7 +136,13 @@
    "events": 18,
    "results": true,
    "official": true,
-   "club": true
+   "club": true,
+   "counts": {
+    "races": 18,
+    "rows": 687,
+    "times": 687,
+    "ours": 43
+   }
   },
   {
    "id": "31eff7a4-2660-477a-8c9d-e99eee5d074f",
@@ -131,7 +155,13 @@
    "events": 18,
    "results": true,
    "official": true,
-   "club": true
+   "club": true,
+   "counts": {
+    "races": 18,
+    "rows": 667,
+    "times": 666,
+    "ours": 51
+   }
   },
   {
    "id": "53d8c667-2692-4d15-a92a-ffef91c5c61d",

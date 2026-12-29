@@ -11,6 +11,10 @@ on:
       essai:
         description: Code d'un téléphone, pour une notification d'essai seulement (vide pour une relève normale)
         default: ''
+      tout:
+        description: Tout relire sur AB Timing (après un changement de leurs pages)
+        type: boolean
+        default: false
   schedule:
     # Week-ends de compétition : toutes les 10 minutes en journée (heures UTC)
     - cron: '4-54/10 8-17 * * 6,0'
@@ -51,10 +55,13 @@ jobs:
     outputs:
       publier: ${{ steps.pages.outputs.publier }}
       envoi: ${{ steps.envoi.outputs.envoi }}
+      echec: ${{ steps.releve.outputs.echec }}
     steps:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.ref_name }}
+          # Tout l'historique : la date de version est celle du dernier changement du code
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -65,11 +72,11 @@ jobs:
         id: releve
         if: github.event_name != 'push' && github.ref_name == github.event.repository.default_branch
         env:
-          COMPLET: ${{ (github.event_name == 'workflow_dispatch' || github.event.schedule == '23 6 * * *') && '--club' || '' }}
+          COMPLET: ${{ inputs.tout && '--tout' || (github.event_name == 'workflow_dispatch' || github.event.schedule == '23 6 * * *') && '--club' || '' }}
           RAPPELS: ${{ github.event.schedule == '23 6 * * *' && '=jour' || github.event.schedule == '37 18 * * *' && '=veille' || '' }}
         run: |
           # Une source en panne n'empêche pas de publier ce qui a été lu ; elle sera relue au prochain passage
-          node scripts/releve.mjs $COMPLET "--prevenir$RAPPELS" || echo "::warning::Relève incomplète, voir le détail ci-dessus"
+          node scripts/releve.mjs $COMPLET "--prevenir$RAPPELS" || { echo "::warning::Relève incomplète, voir le détail ci-dessus"; echo 'echec=oui' >> "$GITHUB_OUTPUT"; }
           git add public/data
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
@@ -96,7 +103,8 @@ jobs:
 
       - name: Vérifier et construire
         id: site
-        if: github.event_name != 'schedule' || steps.releve.outputs.nouveau == 'oui'
+        # Matin et soir : toujours, pour rattraper une publication qui aurait échoué
+        if: github.event_name != 'schedule' || steps.releve.outputs.nouveau == 'oui' || github.event.schedule != '4-54/10 8-17 * * 6,0'
         run: |
           npm test
           npm run build
@@ -147,3 +155,15 @@ jobs:
         with:
           name: envoi
       - run: node scripts/prevenir.mjs envoyer
+
+  # Une relève en panne n'empêche ni la publication ni les notifications ; ce passage devient rouge, et GitHub prévient
+  # par e-mail. Matin et soir seulement : pas toutes les 10 minutes le week-end
+  signaler:
+    needs: [site, publier, prevenir]
+    if: ${{ !cancelled() && needs.site.outputs.echec == 'oui' && github.event.schedule != '4-54/10 8-17 * * 6,0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "::error::La relève a échoué : le détail est dans le travail « site », étape « Relever les résultats »."
+          exit 1

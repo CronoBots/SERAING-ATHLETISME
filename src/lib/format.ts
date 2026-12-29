@@ -29,6 +29,15 @@ export function countdown(iso: string, today = todayISO()): string {
   return n < 14 ? `Dans ${n}\u00a0jours` : `Dans ${Math.round(n / 7)}\u00a0semaines`;
 }
 
+/** « 6 déc. », avec l'année quand la date n'est pas de la saison en cours. */
+export const seasonDay = (iso: string, today = todayISO()) => (seasonOf(iso) === seasonOf(today) ? dayMonth(iso) : shortDate(iso));
+/** Saison d'athlétisme : du 1er septembre au 31 août. */
+export function seasonOf(iso: string): string {
+  const y = Number(iso.slice(0, 4));
+  const start = Number(iso.slice(5, 7)) >= 9 ? y : y - 1;
+  return `${start}/${String(start + 1).slice(2)}`;
+}
+
 /** 566.41 → 9:26.4 ; plus d'une heure : 1:02:03 */
 export function time(s: number | null | undefined): string {
   if (s == null) return '–';
@@ -39,7 +48,8 @@ export function time(s: number | null | undefined): string {
   if (h) return `${h}:${String(m).padStart(2, '0')}:${String(Math.floor(sec)).padStart(2, '0')}`;
   return `${m}:${sec.toFixed(1).padStart(4, '0')}`;
 }
-export const gap = (s: number) => `+${s < 60 ? `${s.toFixed(1).replace('.', ',')}\u00a0s` : time(s)}`;
+/** Écart ; au centième quand il est minuscule, pour ne pas afficher « 0,0 s ». */
+export const gap = (s: number) => `+${s < 60 ? `${s.toFixed(s > 0 && s < 0.1 ? 2 : 1).replace('.', ',')}\u00a0s` : time(s)}`;
 /** Allure en min/km */
 export function pace(seconds: number, metres: number): string {
   const p = Math.round((seconds / metres) * 1000);

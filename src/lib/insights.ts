@@ -1,13 +1,12 @@
 /** Ce que les résultats racontent : progression, objectifs, bilan de saison. Fonctions pures, testées. */
-import type { ResultRow } from '../types.ts';
+import type { CompInfo, ResultRow } from '../types.ts';
+import { seasonOf } from './format.ts';
 import { type Athlete, type Race, rankingOf } from './model.ts';
 
-/** Saison d'athlétisme : du 1er septembre au 31 août. */
-export function seasonOf(iso: string): string {
-  const y = Number(iso.slice(0, 4));
-  const start = Number(iso.slice(5, 7)) >= 9 ? y : y - 1;
-  return `${start}/${String(start + 1).slice(2)}`;
-}
+export { seasonOf };
+
+/** Manche du challenge provincial. Le cross relais n'en compte pas : aucun point (règlement du comité provincial, article 7). */
+export const isRound = (c: Pick<CompInfo, 'series' | 'title'>) => /^challenge/i.test(c.series) && !/relais/i.test(c.title);
 
 /** Courses individuelles classées, de la plus récente à la plus ancienne. */
 export const soloOf = (a: Athlete) => a.races.filter((r) => !r.relay && r.place != null);

@@ -82,7 +82,11 @@ export interface CalendarEvent {
   end?: string;
   name: string;
   place: string;
-  kind: 'cross' | 'indoor';
+  kind: 'cross' | 'indoor' | 'other';
+  /** Adresse complète, pour la carte et le calendrier du téléphone. */
+  address?: string;
+  /** Cross du challenge provincial, aux heures de départ de `crossTimes`. */
+  times?: boolean;
   note?: string;
   source: string;
 }
@@ -94,9 +98,19 @@ export interface TrainingGroup {
   /** École des jeunes : pas d'entraînement pendant les congés scolaires. */
   school: boolean;
 }
+export interface CrossTime {
+  at: string;
+  label: string;
+  cats: string[];
+  sex?: 'M' | 'W';
+  yob?: number;
+}
 export interface ClubInfo {
   updated: string;
   source: string;
+  /** Dernier jour où les horaires d'entraînement sont valables : après, plus de rappel et l'application le dit. */
+  trainingsUntil?: string;
+  crossTimes?: CrossTime[];
   trainings: TrainingGroup[];
   trainingNote: string;
   /** Congés scolaires : pas d'entraînement de l'école des jeunes. */

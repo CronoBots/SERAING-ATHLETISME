@@ -9,6 +9,7 @@ import { openInvite } from '../components/Invite';
 import { Avatar, Empty, NavBar, Row, Section, Segmented } from '../components/ui';
 import { capital, dayMonth, daysBetween, plural, todayISO } from '../lib/format';
 import { medalTable, seasonOf } from '../lib/insights';
+import { useKept } from '../lib/kept';
 import { type Athlete, CATS, catName, catPlural, tally } from '../lib/model';
 import { navigate } from '../router';
 import { useStore } from '../store';
@@ -152,8 +153,8 @@ export function ClubScreen() {
 export function AthletesScreen() {
   const { athletes } = useStore();
   const wide = useWide();
-  const [q, setQ] = useState('');
-  const [cat, setCat] = useState('');
+  const [q, setQ] = useKept('recherche', '');
+  const [cat, setCat] = useKept('categorie', '');
   const cats = CATS.filter((c) => athletes.some((a) => a.cat === c));
   const found = athletes.filter((a) => (!cat || a.cat === cat) && (!q.trim() || matches(q, a.name)));
   return (
@@ -170,7 +171,7 @@ export function AthletesScreen() {
         </div>
         {!found.length && (
           <div className="card">
-            <Empty level={2} icon="search" title="Aucun athlète" text="La liste réunit les athlètes qui ont au moins un résultat cette saison." />
+            <Empty level={2} icon="search" title="Pas encore dans la liste" text="Un athlète apparaît après son premier cross chronométré par AB Timing. En attendant, le rappel de ses entraînements s’active dans Réglages." />
           </div>
         )}
         <div className={wide ? 'columns' : undefined}>
@@ -195,9 +196,9 @@ export function AthletesScreen() {
 export function RecordsScreen() {
   const { records } = useStore();
   const wide = useWide();
-  const [sex, setSex] = useState<'W' | 'M'>('W');
-  const [cat, setCat] = useState('BEN');
-  const [q, setQ] = useState('');
+  const [sex, setSex] = useKept<'W' | 'M'>('sexe', 'W');
+  const [cat, setCat] = useKept('categorie', 'BEN');
+  const [q, setQ] = useKept('recherche', '');
   const cats = [...new Set(records.filter((r) => r.sex === sex).map((r) => r.cat))];
   const searching = q.trim().length > 1;
   const current = cats.includes(cat) ? cat : cats[0];

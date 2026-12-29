@@ -31,6 +31,18 @@
         if (!dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#db0000');
       })();
     </script>
+    <script>
+      // Connexion coupée entre la page et le code (mise à jour) : la page est rechargée une fois, depuis la copie du téléphone
+      addEventListener('error', function (e) {
+        var el = e.target;
+        if (!el || el.tagName !== 'SCRIPT' || !navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+        try {
+          if (Date.now() - Number(sessionStorage.getItem('sa-relance')) < 60000) return;
+          sessionStorage.setItem('sa-relance', String(Date.now()));
+          setTimeout(function () { location.reload(); }, 500);
+        } catch (x) {}
+      }, true);
+    </script>
     <style>
       html { background-color: #f4f4f5; }
       html[data-theme='dark'] { background-color: #0e0e10; }

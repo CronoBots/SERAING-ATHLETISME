@@ -6,6 +6,14 @@ const PRECACHE = __PRECACHE_FILES__;
 const DATA_CACHE = 'seraing-data';
 // Ouverture : au-delà de ce délai sans réponse du réseau (signal faible), la copie en cache s'affiche
 const NAV_TIMEOUT = 3000;
+// Données : même principe ; la copie rendue porte l'en-tête COPY, et l'application relit un peu plus tard
+const DATA_TIMEOUT = 4000;
+// Un premier fichier n'a pas répondu : pendant 20 secondes, les suivants n'attendent presque plus
+let slowUntil = 0;
+const slow = () => (slowUntil = Date.now() + 20_000);
+const COPY = 'x-copie';
+// GitHub Pages annonce « Vary » : sans effet sur nos fichiers, la copie sert toujours
+const ANY = { ignoreSearch: true, ignoreVary: true };
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -25,7 +33,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith('seraing-') && k !== CACHE)
+            .filter((k) => k.startsWith('seraing-') && k !== CACHE && k !== DATA_CACHE)
             .map((k) => keepData(k).catch(() => {}).then(() => caches.delete(k))),
         ),
       )
@@ -58,34 +66,30 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   // Navigation : réseau d'abord (pour recevoir les mises à jour), cache en secours.
-  // Réseau très lent (une barre de signal au bord du parcours) : la copie en cache s'affiche après NAV_TIMEOUT,
-  // et la réponse du réseau, quand elle arrive, met le cache à jour pour le lancement suivant.
+  // Réseau très lent (une barre de signal au bord du parcours) : la copie en cache s'affiche après NAV_TIMEOUT.
   if (req.mode === 'navigate') {
     // Lien d'accès éventuel dans l'adresse (?cle=…) : jamais envoyé au serveur, la page est la même
     const target = url.search ? `${url.origin}${url.pathname}` : req;
-    const cached = () => caches.match('./', { ignoreSearch: true }).then((r) => r || caches.match('./index.html'));
+    const cached = () => caches.match('./', ANY);
     // Page toujours revalidée auprès du serveur (réponse 304 si elle n'a pas changé) : la copie gardée 10 minutes
     // par le navigateur pouvait encore annoncer la version précédente, dont les fichiers n'existent plus après une
     // mise à jour (écran d'ouverture figé jusqu'à 10 minutes). Navigateur qui refuserait l'option : requête simple.
     const network = fetch(target, { cache: 'no-cache' })
-      .catch(() => fetch(target))
-      .then((res) => {
-        // Page d'erreur de l'hébergeur (panne) : la copie hors connexion n'est pas remplacée
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./', copy));
-        }
-        return res;
-      });
-    // Le service worker reste actif jusqu'à la réponse du réseau, même si la copie en cache est déjà affichée
-    event.waitUntil(network.catch(() => {}));
+      .catch(() => fetch(target));
+    // La page reçue n'est pas rangée ici : elle peut annoncer les fichiers d'une version pas encore téléchargée. Chaque
+    // version range sa page avec ses fichiers, à l'installation
     event.respondWith(
       new Promise((resolve) => {
-        const timer = setTimeout(() => cached().then((r) => resolve(r || network.catch(cached))), NAV_TIMEOUT);
+        const timer = setTimeout(() => {
+          slow();
+          cached().then((r) => resolve(r || network.catch(cached)));
+        }, NAV_TIMEOUT);
         network.then(
           (res) => {
             clearTimeout(timer);
-            resolve(res);
+            // Page d'erreur de l'hébergeur (panne) : la copie, si elle existe
+            if (res.ok) resolve(res);
+            else cached().then((r) => resolve(r || res));
           },
           () => {
             clearTimeout(timer);
@@ -108,7 +112,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req, { ignoreSearch: true })),
+        .catch(() => caches.match(req, ANY)),
     );
     return;
   }
@@ -116,25 +120,50 @@ self.addEventListener('fetch', (event) => {
   // Données du club (liste, historique) : réseau d'abord (requête conditionnelle, 304 si inchangées),
   // dernière copie en secours hors connexion, dans le cache des données (gardé lors des mises à jour).
   if (url.pathname.includes('/data/')) {
+    // Toujours revalidé (le calendrier annoncé dans la page arrive sans consigne de cache)
+    const network = fetch(req, { cache: 'no-cache', signal: AbortSignal.timeout(25_000) })
+      .catch((e) => (e.name === 'TimeoutError' ? Promise.reject(e) : fetch(req)))
+      .then(async (res) => {
+        if (res.ok) await (await caches.open(DATA_CACHE)).put(req, res.clone()).catch(() => {});
+        return res;
+      });
+    const copy = () =>
+      caches.match(req, ANY).then((r) => {
+        if (!r) return null;
+        const headers = new Headers(r.headers);
+        headers.set(COPY, '1');
+        return new Response(r.body, { status: r.status, headers });
+      });
+    // Réseau trop lent, coupé ou en panne : la copie. La réponse tardive la remplace pour la lecture suivante
+    event.waitUntil(network.catch(() => {}));
     event.respondWith(
-      // Toujours revalidé (le calendrier annoncé dans la page arrive sans consigne de cache)
-      fetch(req, { cache: 'no-cache' })
-        .catch(() => fetch(req))
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(DATA_CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match(req, { ignoreSearch: true })),
+      new Promise((resolve, reject) => {
+        const timer = setTimeout(
+          () => {
+            slow();
+            copy().then((r) => r && resolve(r));
+          },
+          Date.now() < slowUntil ? 400 : DATA_TIMEOUT,
+        );
+        network.then(
+          (res) => {
+            clearTimeout(timer);
+            if (res.ok) resolve(res);
+            else copy().then((r) => resolve(r || res));
+          },
+          (e) => {
+            clearTimeout(timer);
+            copy().then((r) => (r ? resolve(r) : reject(e)));
+          },
+        );
+      }),
     );
     return;
   }
 
   // Fichiers statiques : cache d'abord.
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(
+    caches.match(req, ANY).then(
       (cached) =>
         cached ||
         fetch(req).then((res) => {

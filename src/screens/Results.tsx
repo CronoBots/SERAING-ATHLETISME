@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { CLUB, TIMING } from '../club';
 import { AthleteChips, DateBlock, Trend, HeadActions, RaceLine, compSub, selectedAthlete, statusLabel } from '../components/bits';
 import { useWide } from '../components/Desk';
@@ -6,10 +6,11 @@ import { Icon } from '../components/Icon';
 import { Replay } from '../components/Replay';
 import { SearchField, matches } from '../components/Search';
 import { Avatar, Empty, NavBar, PlaceLabel, Row, Section, Segmented } from '../components/ui';
-import { capital, distance, gap, longDate, pace, place, plural, time } from '../lib/format';
+import { capital, distance, gap, longDate, ordinal, pace, place, plural, time } from '../lib/format';
 import { useTrackOf } from '../lib/activities';
-import { risersOf, seasonOf } from '../lib/insights';
-import { type Athlete, type Race, catCode, personId, rankingOf, tally } from '../lib/model';
+import { useKept } from '../lib/kept';
+import { isRound, risersOf, seasonOf } from '../lib/insights';
+import { type Athlete, type Race, catCode, catSex, personId, rankingOf, tally } from '../lib/model';
 import { navigate, useRoute } from '../router';
 import { useStore } from '../store';
 import type { CompInfo, RaceEvent, ResultRow } from '../types';
@@ -29,7 +30,7 @@ function CompCard({ comp, races, athlete }: { comp: CompInfo; races?: Race[]; at
           <span className="tl-title">{comp.title}</span>
           <span className="row-sub">{place(comp)}</span>
           <span className="tl-badges">
-            {/^challenge de cross/i.test(comp.series) && <span className="badge">Challenge</span>}
+            {isRound(comp) && <span className="badge">Challenge</span>}
             {races?.map((r) => (r.beaten != null && !r.relay ? <span className="badge" key={r.key}>{`${r.beaten}\u00a0% derrière`}</span> : null))}
             {!races && <span className="badge">{plural(t.athletes, 'athlète')}</span>}
             {!races && t.podiums > 0 && <span className="badge pb">{plural(t.podiums, 'podium')}</span>}
@@ -76,9 +77,10 @@ export function Results() {
   const s = useStore();
   const wide = useWide();
   const mine = selectedAthlete(s);
-  const [view, setView] = useState<'mine' | 'club'>(mine ? 'mine' : 'club');
+  const [view, setView] = useKept<'mine' | 'club'>('vue', mine ? 'mine' : 'club');
   const comps = s.index?.comps ?? [];
   const ours = comps.filter((c) => c.club);
+  const seasons = [...new Set(ours.map((c) => seasonOf(c.date)))];
   const others = comps.filter((c) => !c.club);
   return (
     <>
@@ -117,11 +119,16 @@ export function Results() {
         ) : (
           <>
             <Section title="Avec le club">
-              <div className="timeline">
-                {ours.map((c) => (
-                  <CompCard key={c.id} comp={c} />
-                ))}
-              </div>
+              {seasons.map((name) => (
+                <div className="timeline" key={name}>
+                  {seasons.length > 1 && <h3>Saison {name}</h3>}
+                  {ours
+                    .filter((c) => seasonOf(c.date) === name)
+                    .map((c) => (
+                      <CompCard key={c.id} comp={c} />
+                    ))}
+                </div>
+              ))}
               {!ours.length && (
                 <div className="card">
                   <Empty icon="flag" title="Pas encore de résultats" text="Ils arrivent ici dès leur publication." />
@@ -175,7 +182,7 @@ const eventMeta = (e: RaceEvent) =>
 export function CompetitionScreen({ id }: { id: string }) {
   const s = useStore();
   const wide = useWide();
-  const [view, setView] = useState<'club' | 'all'>('club');
+  const [view, setView] = useKept<'club' | 'all'>('vue', 'club');
   const info = s.index?.comps.find((c) => c.id === id);
   const comp = s.comps.get(id);
   const byEvent = useMemo(() => {
@@ -228,7 +235,7 @@ export function CompetitionScreen({ id }: { id: string }) {
                       <Avatar athlete={x.athlete} size={34} />
                       <span className="row-body">
                         <span className="row-title">{x.athlete.name}</span>
-                        <span className="row-sub">{`${x.race.place}e sur ${x.race.of} · ${x.race.event.title}`}</span>
+                        <span className="row-sub">{`${ordinal(x.race.place!, x.athlete.sex === 'W')} sur ${x.race.of} · ${x.race.event.title}`}</span>
                       </span>
                       <Trend value={x.diff} />
                     </button>
@@ -272,6 +279,8 @@ export const SourceLink = ({ id }: { id: string }) => (
 );
 
 const LONG = 60;
+/** Un athlète suivi, dans la ligne ou dans l'équipe ; le club compte aussi, car un homonyme peut courir pour un autre. */
+const isFollowed = (row: ResultRow, follow: string[]) => (row.members ?? [row]).some((p) => p.club === CLUB.code && follow.includes(personId(p.name)));
 
 function ResultLine({ row, pos, lead, comp, event, mine }: { comp: string; row: ResultRow; pos: number | null; lead: number | null; event: RaceEvent; mine: boolean }) {
   const ours = row.club === CLUB.code || !!row.members?.some((m) => m.club === CLUB.code);
@@ -282,7 +291,7 @@ function ResultLine({ row, pos, lead, comp, event, mine }: { comp: string; row: 
     : [row.yob, d && row.time && !row.status ? pace(row.time, d) : null].filter(Boolean).join(' · ');
   const body = (
     <>
-      <PlaceLabel place={row.status ? null : pos} />
+      <PlaceLabel place={row.status ? null : pos} feminine={!event.relay && (catSex(row.cat) ?? event.sex) === 'W'} />
       <span className="row-body">
         <span className="row-title">
           {row.name} <span className="club-code">{row.club}</span>
@@ -309,22 +318,22 @@ export function RaceScreen({ comp: compId, id }: { comp: string; id: string }) {
   const s = useStore();
   const wide = useWide();
   const wanted = useRoute().query.get('cat');
-  const [q, setQ] = useState('');
-  const [all, setAll] = useState(false);
+  const [q, setQ] = useKept('recherche', '');
+  const [all, setAll] = useKept('tout', false);
   const info = s.index?.comps.find((c) => c.id === compId);
   const event = s.comps.get(compId)?.events.find((e) => e.id === id);
   // Ouvre le classement de la catégorie des athlètes suivis, sinon le général
   const auto = useMemo(() => {
     if (!event) return 'scratch';
-    const i = event.rows.findIndex((r) => (r.members ?? [r]).some((p) => s.follow.includes(personId(p.name))));
+    const i = event.rows.findIndex((r) => isFollowed(r, s.follow));
     const own = i < 0 ? null : rankingOf(event, i);
     return own ? (event.ranks.find((r) => r === own)?.code ?? 'scratch') : 'scratch';
   }, [event]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [code, setCode] = useState(wanted ?? auto);
+  const [code, setCode] = useKept('classement', wanted ?? auto);
   // Course rejouée pour l'athlète suivi, sinon pour la meilleure place du club
   const star = useMemo(() => {
     if (!event || event.relay) return null;
-    const runs = s.athletes.flatMap((a) => a.races.filter((r) => r.comp.id === compId && r.event.id === id && r.place != null).map((race) => ({ race, athlete: a, mine: s.follow.includes(a.id) })));
+    const runs = s.athletes.flatMap((a) => a.races.filter((r) => r.comp.id === compId && r.event.id === id && r.place != null && r.time != null && r.distance).map((race) => ({ race, athlete: a, mine: s.follow.includes(a.id) })));
     return runs.sort((a, b) => Number(b.mine) - Number(a.mine) || a.race.place! - b.race.place!)[0] ?? null;
   }, [s.athletes, s.follow, event, compId, id]);
   const track = useTrackOf(star?.athlete, star?.race.key);
@@ -338,7 +347,7 @@ export function RaceScreen({ comp: compId, id }: { comp: string; id: string }) {
   const shown = all || q.trim() ? found : found.slice(0, LONG);
   const oursBelow = found.slice(shown.length).filter(({ row }) => row.club === CLUB.code);
   const line = ({ row, pos }: { row: ResultRow; pos: number | null }) => (
-    <ResultLine key={`${row.bib}|${row.name}`} row={row} pos={pos} lead={lead} comp={compId} event={event} mine={(row.members ?? [row]).some((p) => s.follow.includes(personId(p.name)))} />
+    <ResultLine key={`${row.bib}|${row.name}`} row={row} pos={pos} lead={lead} comp={compId} event={event} mine={isFollowed(row, s.follow)} />
   );
   return (
     <>
@@ -355,7 +364,7 @@ export function RaceScreen({ comp: compId, id }: { comp: string; id: string }) {
         )}
         {star && (
           <Section title="Revoir la course">
-            <Replay key={star.race.key} race={star.race} name={star.athlete.first} track={track} />
+            <Replay key={star.race.key} race={star.race} name={star.athlete.first} track={track} feminine={star.athlete.sex === 'W'} />
           </Section>
         )}
         <SearchField value={q} onChange={setQ} label="Nom ou club" />

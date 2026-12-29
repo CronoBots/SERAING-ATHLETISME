@@ -112,7 +112,7 @@ export function NotificationsSection() {
             ]}
           />
         </div>
-        {mine.length > 1 &&
+        {(mine.length > 1 || mine.some((a) => prefs.muted.includes(a.id))) &&
           prefs.results !== 'none' &&
           mine.map((a) => (
             <div className="row field" key={a.id}>
@@ -132,7 +132,7 @@ export function NotificationsSection() {
         <div className="row field wrap">
           <span className="row-body">
             <span className="row-title">Rappel des entraînements</span>
-            <span className="row-sub">Horaires habituels, pour les catégories suivies</span>
+            <span className="row-sub">Horaires habituels, pour les groupes choisis</span>
           </span>
           <Segmented
             value={prefs.trainings}
@@ -145,6 +145,20 @@ export function NotificationsSection() {
             ]}
           />
         </div>
+        {prefs.trainings !== 'none' &&
+          s.club?.trainings.map((g) => {
+            const from = mine.filter((a) => g.cats.includes(a.cat) && !prefs.muted.includes(a.id)).map((a) => a.first);
+            const on = from.length > 0 || g.cats.some((c) => prefs.cats.includes(c));
+            return (
+              <div className="row field" key={g.group}>
+                <span className="row-body">
+                  <span className="row-title">{g.group}</span>
+                  <span className="row-sub">{from.length ? `Groupe de ${from.join(', ')}` : g.detail}</span>
+                </span>
+                <Toggle on={on} disabled={from.length > 0} onChange={(add) => change({ ...prefs, cats: [...prefs.cats.filter((c) => !g.cats.includes(c)), ...(add ? g.cats : [])] })} label={`Rappel pour ${g.group}`} />
+              </div>
+            );
+          })}
       </div>
     </Section>
   );

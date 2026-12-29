@@ -1,5 +1,5 @@
 import { type PointerEvent, useId, useMemo, useRef, useState } from 'react';
-import { addActivity, useActivities } from '../lib/activities';
+import { addActivity, useActivities, twinOf } from '../lib/activities';
 import { type Activity, type Curve, type Sample, along, at, dayOf, flat, matchRace, parseTrack, statsOf } from '../lib/activity';
 import { type Pt, evenly } from '../lib/courses';
 import { plural, capital, dayMonth, distance, fromISO, time } from '../lib/format';
@@ -163,10 +163,10 @@ export function Graph({ label, unit, d, values, show, invert, cursor, onCursor, 
 
 /** Une activité dans une liste, façon carnet d'entraînement. */
 function ActivityCard({ activity, athlete }: { activity: Activity; athlete: Athlete }) {
-  const { s, samples } = useMemo(() => {
+  const { s, samples, race } = useMemo(() => {
     const m = matchRace(activity, athlete.races);
     const samples = m?.samples ?? activity.samples;
-    return { samples, s: statsOf(samples) };
+    return { samples, race: !!m, s: statsOf(samples, !!m) };
   }, [activity, athlete]);
   return (
     <button type="button" className="card act-card" onClick={() => navigate(`/activite/${athlete.id}/${activity.id}`)}>
@@ -185,7 +185,7 @@ function ActivityCard({ activity, athlete }: { activity: Activity; athlete: Athl
         </span>
         <span>
           <small>Temps</small>
-          <b>{time(Math.round(s.seconds)).replace(/[.,]0$/, '')}</b>
+          <b>{time(Math.round(race ? s.seconds : s.moving)).replace(/[.,]0$/, '')}</b>
         </span>
         <span>
           <small>Allure</small>
@@ -202,6 +202,7 @@ function ActivityCard({ activity, athlete }: { activity: Activity; athlete: Athl
 async function importFiles(athlete: Athlete, files: File[], close: () => void) {
   const added: { id: string; title?: string }[] = [];
   let error = '';
+  let twin = '';
   for (const file of files)
     try {
       if (file.size > 40e6) throw new Error('Ce fichier est trop lourd.');
@@ -210,6 +211,8 @@ async function importFiles(athlete: Athlete, files: File[], close: () => void) {
       const h = new Date(start).getHours();
       const id = Date.parse(start).toString(36);
       const name = race?.comp.title ?? `Course ${h < 12 ? 'du matin' : h < 18 ? 'de l’après-midi' : 'du soir'}`;
+      const other = twinOf(athlete.id, start);
+      if (other) twin = getState().athletes.find((a) => a.id === other)?.first ?? '';
       try {
         addActivity({ id, athlete: athlete.id, start, samples, name });
       } catch {
@@ -221,6 +224,7 @@ async function importFiles(athlete: Athlete, files: File[], close: () => void) {
     }
   if (added.length) close();
   if (error) overlay.toast(added.length ? `${plural(added.length, 'activité ajoutée', 'activités ajoutées')}. Un fichier refusé : ${error}` : error, '⚠️');
+  else if (twin) overlay.toast(`Cette trace est aussi enregistrée chez ${twin} : vérifiez que c’est le bon athlète`, '⚠️');
   else if (added.length > 1) overlay.toast(`${plural(added.length, 'activité')} ajoutées, dont ${added.filter((x) => x.title).length} reliées à un résultat officiel`, '👟');
   else overlay.toast(added[0].title ? `Reliée au résultat officiel : ${added[0].title}` : 'Activité ajoutée', '👟');
   if (added.length === 1) navigate(`/activite/${athlete.id}/${added[0].id}`);

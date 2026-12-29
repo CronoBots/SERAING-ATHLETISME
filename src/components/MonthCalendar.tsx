@@ -7,7 +7,7 @@ import { openEvent } from './EventSheet';
 import { Icon } from './Icon';
 
 interface Item {
-  kind: 'cross' | 'indoor' | 'training';
+  kind: CalendarEvent['kind'] | 'training';
   title: string;
   sub: string;
   open?: () => void;
@@ -80,7 +80,7 @@ export function MonthCalendar({ club, comps, cats }: { club: ClubInfo; comps: Co
             <button
               key={iso}
               type="button"
-              className={`${iso.slice(0, 7) === month ? '' : 'out'}${iso === today ? ' today' : ''}${iso === day ? ' on' : ''}${kinds.includes('cross') ? ' race' : ''}`}
+              className={`${iso.slice(0, 7) === month ? '' : 'out'}${iso === today ? ' today' : ''}${iso === day ? ' on' : ''}${kinds.includes('cross') ? ' race' : ''}${kinds.some((k) => k !== 'training') ? ' busy' : ''}`}
               aria-pressed={iso === day}
               aria-label={`${longDate(iso)}${items.length ? ` : ${items.map((x) => x.title).join(', ')}` : ''}`}
               onClick={() => setDay(iso)}

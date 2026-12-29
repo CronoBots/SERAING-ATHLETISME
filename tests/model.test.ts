@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { demoData } from '../src/lib/demo.ts';
 import { distance, gap, ordinal, pace, plural, time } from '../src/lib/format.ts';
 import { calendarFile } from '../src/lib/ics.ts';
-import { buildAthletes, catCode, catName, personId, rivalsOf, tally } from '../src/lib/model.ts';
+import { buildAthletes, catAt, tidy, catCode, catName, personId, rivalsOf, tally } from '../src/lib/model.ts';
 import type { Comp, CompInfo, ResultRow } from '../src/types.ts';
 
 const info = (id: string, date: string): CompInfo => ({ id, date, title: id, series: '', place: 'Bois', organizer: '', revision: 1, events: 1, results: true, official: true, club: true });
@@ -85,5 +85,19 @@ describe('Affichage', () => {
     expect(ics).toContain('DTSTART;VALUE=DATE:20270109\r\nDTEND;VALUE=DATE:20270111\r\n');
     expect(ics).toContain('SUMMARY:Cross\\, du Bois');
     expect(ics).toContain('DTSTAMP:20261229T100000Z');
+  });
+
+  it('n’affiche pas de place au général quand les catégories courent des distances différentes', () => {
+    const rows = [row(1, 'Alba Test', 'XYZ', 'MAS W', 300), row(2, 'Léa Fictive', 'SER', 'SEN W', 310)];
+    const c = comp(rows, [{ code: 'SEN W', title: 'Seniors', rows: [[1, 1]] }]);
+    const place = (distances: Record<string, number>) => buildAthletes([{ info: info('A', '2026-11-01'), comp: { ...c, events: [{ ...c.events[0], distances }] } }])[0].races[0].overall;
+    expect([place({ SEN: 7000, MAS: 6000 }), place({ SEN: 6000, MAS: 6000 })]).toEqual([null, 2]);
+  });
+
+  it('suit la catégorie d’âge à la nouvelle saison, et lit « Ser » comme « SER »', () => {
+    expect([catAt(2014, '2026-11-22'), catAt(2014, '2027-10-31'), catAt(2014, '2027-11-01'), catAt(2020, '2027-01-10')]).toEqual(['MIN', 'MIN', 'CAD', 'KAN']);
+    const c = tidy(comp([row(1, 'Léa Fictive', 'Ser', 'MIN W', 300, { yob: 2014 })]));
+    const at = (today: string) => buildAthletes([{ info: info('A', '2026-11-22'), comp: c }], today)[0].cat;
+    expect([at('2027-03-01'), at('2027-11-09')]).toEqual(['MIN', 'CAD']);
   });
 });

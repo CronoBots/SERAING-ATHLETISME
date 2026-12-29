@@ -4,7 +4,7 @@
  */
 import type { Comp, CompInfo, RaceEvent, ResultRow } from '../types.ts';
 import { CLUB } from '../club.ts';
-import { fold } from './format.ts';
+import { fold, todayISO } from './format.ts';
 
 export const CATS = ['KAN', 'BEN', 'PUP', 'MIN', 'CAD', 'SCO', 'JUN', 'ESP', 'SEN', 'MAS'] as const;
 const CAT_NAMES: Record<string, [string, string, string]> = {
@@ -22,6 +22,11 @@ const CAT_NAMES: Record<string, [string, string, string]> = {
 /** « U16 W (CAD) » → CAD ; « M45 », « W50 » → MAS */
 export const catCode = (cat: string) =>
   /\(([A-Z]+)\)/.exec(cat)?.[1] ?? /\b(KAN|BEN|PUP|MIN|CAD|SCO|JUN|ESP|SEN|MAS)\b/.exec(cat)?.[1] ?? (/^[MW]\d{2}$/.test(cat) ? 'MAS' : '');
+/** Catégorie des jeunes d'après l'année de naissance ; la nouvelle saison commence le 1er novembre. */
+export function catAt(yob: number, iso: string): string {
+  const age = Number(iso.slice(0, 4)) + (Number(iso.slice(5, 7)) >= 11 ? 1 : 0) - yob;
+  return age < 6 ? '' : age < 20 ? ['KAN', 'BEN', 'PUP', 'MIN', 'CAD', 'SCO', 'JUN'][Math.floor(age / 2) - 3] : age < 23 ? 'ESP' : 'SEN';
+}
 export const catSex = (cat: string): 'M' | 'W' | null => (/\bW|^W\d/.test(cat) ? 'W' : /\bM\b|^M\d/.test(cat) ? 'M' : null);
 export const catName = (code: string, sex?: string | null) => CAT_NAMES[code]?.[sex === 'W' ? 1 : 0] ?? code;
 export const catPlural = (code: string) => CAT_NAMES[code]?.[2] ?? code;
@@ -34,6 +39,12 @@ export const personId = (name: string) =>
     .sort()
     .join('-');
 
+/** Codes de club en majuscules : la page d'AB Timing écrit parfois « Ser » pour « SER ». */
+export function tidy(comp: Comp): Comp {
+  const up = <T extends { club: string }>(x: T): T => ({ ...x, club: x.club.toUpperCase() });
+  return { ...comp, events: comp.events.map((e) => ({ ...e, rows: e.rows.map((r) => ({ ...up(r), ...(r.members ? { members: r.members.map(up) } : {}) })) })) };
+}
+
 export interface Race {
   key: string;
   comp: CompInfo;
@@ -44,7 +55,7 @@ export interface Race {
   place: number | null;
   of: number;
   group: string;
-  /** Place toutes catégories, si la course en réunit plusieurs. */
+  /** Place toutes catégories ; `null` si les catégories courent des distances différentes, où elle n'a pas de sens. */
   overall: number | null;
   overallOf: number;
   time: number | null;
@@ -78,7 +89,9 @@ const classed = (rows: ResultRow[]) => rows.filter((r) => r.pos != null && !r.st
 export function raceOf(comp: CompInfo, event: RaceEvent, i: number): Race {
   const row = event.rows[i];
   const own = rankingOf(event, i);
-  const overall = row.status ? null : row.pos;
+  const metres = (r: ResultRow) => event.distances[catCode(r.cat)] ?? event.distance;
+  const mixed = new Set(event.rows.filter((r) => r.pos != null && !r.status).map(metres)).size > 1;
+  const overall = row.status || mixed ? null : row.pos;
   const overallOf = classed(event.rows);
   const ranked = own?.rows.filter(([at, pos]) => pos != null && !event.rows[at].status);
   const place = row.status ? null : own ? (own.rows.find(([at]) => at === i)?.[1] ?? null) : row.pos;
@@ -111,7 +124,7 @@ function splitName(name: string, givenFirst: boolean): [string, string] {
   return givenFirst ? [parts[0], parts.slice(1).join(' ')] : [parts[parts.length - 1], parts.slice(0, -1).join(' ')];
 }
 
-export function buildAthletes(comps: { info: CompInfo; comp: Comp }[]): Athlete[] {
+export function buildAthletes(comps: { info: CompInfo; comp: Comp }[], today = todayISO()): Athlete[] {
   const map = new Map<string, Athlete & { sure: boolean }>();
   const sorted = [...comps].sort((a, b) => b.info.date.localeCompare(a.info.date));
   for (const { info, comp } of sorted)
@@ -138,7 +151,11 @@ export function buildAthletes(comps: { info: CompInfo; comp: Comp }[]): Athlete[
         }
       });
   return [...map.values()]
-    .map(({ sure: _, ...a }) => a)
+    .map(({ sure: _, ...a }) => {
+      // Nouvelle saison sans course encore : la catégorie d'aujourd'hui, si celle de la dernière course suivait bien l'âge
+      const last = a.races.find((r) => !r.relay);
+      return a.yob && last && catAt(a.yob, last.comp.date) === a.cat ? { ...a, cat: catAt(a.yob, today) } : a;
+    })
     .sort((a, b) => a.first.localeCompare(b.first, 'fr') || a.last.localeCompare(b.last, 'fr'));
 }
 

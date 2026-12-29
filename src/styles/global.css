@@ -1214,8 +1214,14 @@ a.row:active {
   margin: 0;
 }
 
+/* Le coureur, en haut à droite : la première ligne du nom s'arrête avant lui */
+.hero-gap {
+  float: right;
+  width: 48px;
+  height: 50px;
+}
+
 .hero-first {
-  padding-right: 48px;
   font-size: 18px;
   font-weight: 600;
 }
@@ -2454,7 +2460,12 @@ polyline[class^='tone-'] {
   font-weight: 700;
 }
 
-.days .out {
+.days .out:not(.busy) b {
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.days .out:not(.busy) i {
   opacity: 0.5;
 }
 
@@ -2489,6 +2500,10 @@ polyline[class^='tone-'] {
 
 .dot-indoor {
   background: var(--c-indoor);
+}
+
+.dot-other {
+  background: var(--text-2);
 }
 
 .dot-training {
@@ -2636,6 +2651,31 @@ polyline[class^='tone-'] {
 .fold-body {
   padding: 0 16px 14px 60px;
   font-size: 15px;
+}
+
+.starts small {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.starts .mine dd {
+  color: var(--accent);
+}
+
+.starts summary {
+  padding: 8px 0;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.next-start {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+.next-start b {
+  font-variant-numeric: tabular-nums;
 }
 
 .kit-note {

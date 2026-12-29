@@ -12,7 +12,7 @@ import { WhatsNewRow } from '../components/WhatsNew';
 import { capital, countdown, dateRange, dayMonth, daysBetween, fromISO, longDate, ordinal, plural, toISO, todayISO } from '../lib/format';
 import { soloOf } from '../lib/insights';
 import { type Athlete, catName, tally } from '../lib/model';
-import { hour, trainingsOn } from '../lib/trainings';
+import { hour, startsOf, trainingsOn } from '../lib/trainings';
 import { navigate } from '../router';
 import { type State, followed, useStore } from '../store';
 import type { CalendarEvent, CompInfo } from '../types';
@@ -67,7 +67,8 @@ function DontMiss({ s, mine, today }: { s: State; mine: Athlete[]; today: string
 }
 
 /** Le prochain cross, avec ce qu'il faut pour s'y préparer. */
-function NextComp({ event, today }: { event: CalendarEvent; today: string }) {
+function NextComp({ event, today, s }: { event: CalendarEvent; today: string; s: State }) {
+  const starts = s.club ? followed(s).flatMap((a) => startsOf(s.club!, event, a).map((x) => ({ a, x }))).slice(0, 4) : [];
   const days = daysBetween(today, event.start);
   return (
     <div className="next">
@@ -86,6 +87,11 @@ function NextComp({ event, today }: { event: CalendarEvent; today: string }) {
           <span className="next-title">{event.name}</span>
           <span className="next-sub">{dateRange(event.start, event.end)}</span>
           <span className="next-sub">{event.place}</span>
+          {starts.map(({ a, x }) => (
+            <span className="next-start" key={a.id + x.at}>
+              {a.first} : départ <b>{hour(x.at)}</b>
+            </span>
+          ))}
         </span>
         <Icon name="chevronRight" className="chev" />
       </button>
@@ -95,7 +101,7 @@ function NextComp({ event, today }: { event: CalendarEvent; today: string }) {
             <Icon name="clipboard" /> Le sac
           </button>
         )}
-        <a href={mapUrl(event.place)} target="_blank" rel="noopener noreferrer">
+        <a href={mapUrl(event.address ?? event.place)} target="_blank" rel="noopener noreferrer">
           <Icon name="pin" /> Carte
         </a>
         <button type="button" onClick={() => downloadCalendar([event])}>
@@ -221,7 +227,7 @@ export function Home() {
             </button>
           }
         >
-          <NextComp event={first} today={today} />
+          <NextComp event={first} today={today} s={s} />
         </Section>
       )}
       <LastResults mine={mine} />

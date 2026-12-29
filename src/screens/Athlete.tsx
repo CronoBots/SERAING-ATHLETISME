@@ -7,8 +7,8 @@ import { Activities } from '../components/Activity';
 import { Replay } from '../components/Replay';
 import { Avatar, Empty, NavBar, Runner, Section, overlay } from '../components/ui';
 import { CLUB } from '../club';
-import { dayMonth, distance, gap, ordinal, pace, plural } from '../lib/format';
-import { goalsOf, seasonOf, seasonRecap, soloOf } from '../lib/insights';
+import { distance, gap, ordinal, pace, plural, seasonDay } from '../lib/format';
+import { goalsOf, seasonOf, seasonRecap, soloOf, isRound } from '../lib/insights';
 import { type Athlete, catName, rivalsOf } from '../lib/model';
 import { useTrackOf } from '../lib/activities';
 import { removePhoto, setPhoto, usePhoto } from '../lib/photo';
@@ -150,7 +150,7 @@ export function AthleteFile({ athlete }: { athlete: Athlete }) {
   const last = solo[0];
   const track = useTrackOf(athlete, last?.key);
   const goals = last ? goalsOf(last) : [];
-  const rounds = (index?.comps ?? []).filter((c) => /^challenge/i.test(c.series) && c.results && seasonOf(c.date) === s.name);
+  const rounds = (index?.comps ?? []).filter((c) => isRound(c) && c.results && seasonOf(c.date) === s.name);
   const done = rounds.filter((c) => athlete.races.some((r) => r.comp.id === c.id)).length;
   const podiums = athlete.races.filter((r) => r.place != null && r.place <= 3).sort((a, b) => a.place! - b.place!);
   const relays = athlete.races.filter((r) => r.relay).length;
@@ -162,6 +162,7 @@ export function AthleteFile({ athlete }: { athlete: Athlete }) {
           <Runner size={44} className="hero-runner" />
           <PhotoButton athlete={athlete} />
           <div className="hero-id">
+            <i className="hero-gap" aria-hidden="true" />
             <p className="hero-first">{athlete.first}</p>
             <h2 className="hero-last">{athlete.last}</h2>
             <p className="hero-club">{CLUB.name}</p>
@@ -232,7 +233,7 @@ export function AthleteFile({ athlete }: { athlete: Athlete }) {
                 <span className={`medal-disc place-${r.place}`}>{r.place}</span>
                 <span className="row-body">
                   <span className="row-title">{r.comp.title}</span>
-                  <span className="row-sub">{[r.relay ? 'Relais' : r.event.title, dayMonth(r.comp.date)].join(' · ')}</span>
+                  <span className="row-sub">{[r.relay ? 'Relais' : r.event.title, seasonDay(r.comp.date)].join(' · ')}</span>
                 </span>
                 <Icon name="chevronRight" className="chev" />
               </button>
@@ -241,11 +242,11 @@ export function AthleteFile({ athlete }: { athlete: Athlete }) {
         )}
       </div>
       <Section title="Progression" footer={curve ? 'Chaque cross a sa distance et son terrain : la place dans la catégorie se compare mieux que le temps.' : undefined}>
-        <ProgressChart races={athlete.races} />
+        <ProgressChart races={athlete.races} feminine={athlete.sex === 'W'} />
         {!curve && <div className="card pad muted">{`La courbe s’affiche à partir de deux courses individuelles.${relays ? ` ${plural(relays, 'relais', 'relais')} jusqu’ici.` : ''}`}</div>}
       </Section>
       {last && goals.length > 0 && (
-        <Section title="Objectifs" footer={`D’après la dernière course individuelle : ${last.comp.title}, ${ordinal(last.place!)} sur ${last.of}.`}>
+        <Section title="Objectifs" footer={`D’après la dernière course individuelle : ${last.comp.title}, ${ordinal(last.place!, athlete.sex === 'W')} sur ${last.of}.`}>
           <div className="list">
             {goals.map((g) => (
               <div className="row goal" key={g.place}>
@@ -272,7 +273,7 @@ export function AthleteFile({ athlete }: { athlete: Athlete }) {
       <Activities athlete={athlete} />
       {last?.distance && last.time != null && (
         <Section title="Revoir la course" caption={`${last.comp.title} · ${last.event.title}`}>
-          <Replay race={last} name={athlete.first} track={track} />
+          <Replay race={last} name={athlete.first} track={track} feminine={athlete.sex === 'W'} />
         </Section>
       )}
       <Section title="Résultats">

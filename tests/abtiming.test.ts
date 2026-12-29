@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inClub, metres, parseCompetition, parseIndex, parseMeta, seconds } from '../scripts/abtiming.mjs';
+import { countsOf, poorer, inClub, metres, parseCompetition, parseIndex, parseMeta, seconds } from '../scripts/abtiming.mjs';
 
 // Noms fictifs, même forme que les pages d'AB Timing
 const head = (cols: string[]) => `<thead><tr>${cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead>`;
@@ -45,5 +45,14 @@ describe('AB Timing', () => {
     // Une athlète du club dans une équipe d'un autre club compte aussi
     expect(inClub(relay.rows[0], 'SER')).toBe(true);
     expect(inClub(race.rows[0], 'SER')).toBe(false);
+  });
+
+  it('reconnaît « Ser » comme « SER », et refuse une page tronquée ou des colonnes renommées', () => {
+    const c = parseCompetition(PAGE.replaceAll('<td>SER</td>', '<td>Ser</td>'));
+    expect(c.events[0].rows[1].club).toBe('SER');
+    const now = countsOf(c, 'SER');
+    expect(now).toEqual({ races: 2, rows: 4, times: 3, ours: 3 });
+    expect([poorer(now, undefined), poorer(now, now), poorer({ ...now, races: 1 }, now), poorer({ ...now, times: 0 }, now)]).toEqual([false, false, true, true]);
+    expect(() => parseCompetition(PAGE.replaceAll('<th>Temps</th>', '<th>Chrono</th>'))).toThrow('colonnes');
   });
 });

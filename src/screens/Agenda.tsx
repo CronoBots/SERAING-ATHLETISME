@@ -6,7 +6,7 @@ import { Icon } from '../components/Icon';
 import { MonthCalendar } from '../components/MonthCalendar';
 import { Empty, NavBar, Section, Segmented } from '../components/ui';
 import { WEEKDAYS, capital, todayISO } from '../lib/format';
-import { hour } from '../lib/trainings';
+import { hour, outdated } from '../lib/trainings';
 import { navigate } from '../router';
 import { followed, useStore } from '../store';
 import type { TrainingGroup } from '../types';
@@ -32,6 +32,7 @@ export function Trainings() {
             </button>
           ))}
         </div>
+        {outdated(s.club, todayISO()) && <p className="callout">Horaires de la saison passée : à confirmer auprès du club.</p>}
         <p className="training-who">
           <span className="muted">{g.detail}</span>
           {names.length > 0 && <span className="badge mine">{names.join(', ')}</span>}
