@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { Icon, type IconName } from './Icon';
 import { haptic } from '../lib/motion';
 import { bindLayers, goBack, isLayerAbove, popLayer, pushLayer, useRoute } from '../router';
-import { APP_NAME } from '../club';
+import { APP_NAME, CLUB } from '../club';
 import { ordinal } from '../lib/format';
 import { RUNNER } from './runner';
 
@@ -524,7 +524,7 @@ export function NavBar({
   const bigTitle = large;
   // Titre de la fenêtre (barre de titre de l'application installée, barre des tâches, Alt+Tab, historique)
   useEffect(() => {
-    document.title = title && title !== APP_NAME ? `${title} · ${APP_NAME}` : APP_NAME;
+    document.title = title && title !== APP_NAME && title !== CLUB.name ? `${title} · ${APP_NAME}` : APP_NAME;
   }, [title]);
   const header = (
     <header className={`navbar${bigTitle ? '' : ' no-large'}${wide ? ' wide' : ''}${bigTitle && !back && !left && !right ? ' bare' : ''}`}>

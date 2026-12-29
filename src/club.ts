@@ -1,5 +1,5 @@
 /** Informations du club. Source : https://www.seraingathle.com/ */
-export const APP_NAME = 'Seraing Athlétisme';
+export const APP_NAME = 'SER Athlétisme';
 export const CLUB = {
   name: 'Seraing Athlétisme',
   /** Code du club dans les résultats (LBFA, AB Timing). */

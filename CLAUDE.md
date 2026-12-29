@@ -11,7 +11,7 @@ PWA React + TypeScript + Vite, sans serveur ni compte. Textes, commentaires, com
 - Pas de photo d'enfants dans le dépôt.
 
 ## Identité
-- Rouge `#db0000`, noir, blanc. Le **coureur du club est toujours noir** (`brand/coureur.svg`, `src/components/runner.ts`), posé sur du rouge.
+- Rouge `#db0000`, noir, blanc. Le **coureur du club est toujours noir** (`brand/coureur.svg`, `src/components/runner.ts`), posé sur du rouge. L'application s'appelle « SER Athlétisme », le club « Seraing Athlétisme ». Lettrage des pulls, sans accent : `brand/lettrage.svg`, `src/components/lettering.ts` ; icônes : `npm run icons`.
 - Barlow et Barlow Condensed ; rubalise rouge et blanche sous les en-têtes. Thème foncé par défaut. Même niveau de finition qu'ESN Compétition : comparer les écrans côte à côte.
 
 ## Repères

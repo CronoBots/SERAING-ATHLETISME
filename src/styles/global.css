@@ -406,34 +406,31 @@ p,
 .club-mark {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 27px;
-  font-weight: 800;
-  line-height: 0.94;
-  letter-spacing: -0.005em;
-  text-transform: uppercase;
 }
 
 .club-mark svg {
   flex-shrink: 0;
-  width: 66px;
-  height: 66px;
+  width: 52px;
+  height: 52px;
 }
 
-.club-mark span {
-  display: block;
+.club-mark svg + svg {
+  width: 122px;
+  height: auto;
 }
 
 @media (max-width: 379px) {
   .club-mark {
-    font-size: 22px;
-    gap: 5px;
+    gap: 6px;
   }
   .club-mark svg {
-    width: 50px;
-    height: 50px;
+    width: 42px;
+    height: 42px;
+  }
+  .club-mark svg + svg {
+    width: 90px;
   }
   .refresh-btn {
     width: 38px;

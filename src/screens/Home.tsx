@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon';
 import { PushCard } from '../components/Notifications';
 import { Sparkline } from '../components/ProgressChart';
 import { Avatar, Empty, NavBar, Row, Runner, Section } from '../components/ui';
+import { LETTERING } from '../components/lettering';
 import { WhatsNewRow } from '../components/WhatsNew';
 import { capital, countdown, dateRange, dayMonth, daysBetween, fromISO, longDate, ordinal, plural, toISO, todayISO } from '../lib/format';
 import { soloOf } from '../lib/insights';
@@ -285,10 +286,9 @@ export function Home() {
         brand={
           <div className="club-mark" aria-hidden="true">
             <Runner size={52} />
-            <div>
-              <span>Seraing</span>
-              <span>Athlétisme</span>
-            </div>
+            <svg viewBox="0 0 1000 478">
+              <path d={LETTERING} fill="currentColor" />
+            </svg>
           </div>
         }
         subtitle={[capital(longDate(today)), mine.length ? new Intl.ListFormat('fr').format(mine.slice(0, 3).map((a) => a.first)) : null].filter(Boolean).join(' · ')}

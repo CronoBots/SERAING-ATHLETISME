@@ -1,4 +1,5 @@
 /** Bilan de saison en image (1080 × 1350), dessiné sur le téléphone : rien n'est envoyé. */
+import { LETTERING } from '../components/lettering';
 import { RUNNER } from '../components/runner';
 import { ordinal, pace, plural } from './format';
 import type { Season } from './insights';
@@ -26,8 +27,13 @@ export async function recapImage(a: Athlete, s: Season): Promise<Blob> {
   g.fillStyle = '#0b0b0c';
   g.fill(new Path2D(RUNNER));
   g.restore();
-  text('SERAING ATHLÉTISME', 70, 130, `800 46px ${DISPLAY}`, '#0b0b0c');
-  text(`Saison ${s.name}`, 70, 184, `600 36px ${TEXT}`);
+  g.save();
+  g.translate(70, 60);
+  g.scale(0.26, 0.26);
+  g.fillStyle = '#0b0b0c';
+  g.fill(new Path2D(LETTERING));
+  g.restore();
+  text(`Saison ${s.name}`, 70, 238, `600 36px ${TEXT}`);
   text(a.first, 70, 370, `600 58px ${TEXT}`, '#fff', 600);
   text(a.last.toUpperCase(), 70, 474, `800 112px ${DISPLAY}`, '#fff', W - 140);
   text(catName(a.cat, a.sex), 70, 536, `600 38px ${TEXT}`);

@@ -55,3 +55,5 @@ npm run build
 npm run releve         # relève les nouveautés (-- --club, -- --tout)
 npm run coffre -- verifier   # contrôle que la clé locale .cle-club ouvre les données
 ```
+
+Lettrage « SERAING ATHLETISME » (`brand/lettrage.svg`) : tracé d'après la police Anton (licence libre SIL OFL 1.1), aux proportions des pulls du club.

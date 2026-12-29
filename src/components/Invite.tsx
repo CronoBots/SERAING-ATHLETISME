@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { encode } from 'uqr';
-import { APP_NAME } from '../club';
+import { APP_NAME, CLUB } from '../club';
 import { appUrl, inviteUrl, openWith } from '../store';
 import { Icon } from './Icon';
 import { SheetLayout, overlay } from './ui';
@@ -38,7 +38,7 @@ function ShareSheet({ close, demo }: { close: () => void; demo: boolean }) {
   const share = async () => {
     if (!navigator.share) return copy();
     try {
-      await navigator.share({ title: APP_NAME, text: demo ? `Découvrez l’application ${APP_NAME} (démo, athlètes fictifs)\u00a0:` : `Les résultats et la progression des athlètes de ${APP_NAME}\u00a0:`, url: link });
+      await navigator.share({ title: APP_NAME, text: demo ? `Découvrez l’application ${APP_NAME} (démo, athlètes fictifs)\u00a0:` : `Les résultats et la progression des athlètes de ${CLUB.name}\u00a0:`, url: link });
     } catch (e) {
       if ((e as Error).name !== 'AbortError') await copy();
     }

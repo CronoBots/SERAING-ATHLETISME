@@ -157,7 +157,7 @@ self.addEventListener('push', (event) => {
     /* message illisible : titre seul */
   }
   event.waitUntil(
-    self.registration.showNotification(d.title || 'Seraing Athlétisme', {
+    self.registration.showNotification(d.title || 'SER Athlétisme', {
       body: d.body || '',
       tag: d.tag,
       icon: './icons/icon-192.png',
