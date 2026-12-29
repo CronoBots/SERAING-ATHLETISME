@@ -228,20 +228,28 @@ p,
 
 /* iPhone, application installée : au-dessus de la page, sous l'heure, iOS prolonge la couleur du fond de la page
    (background-color de html et body), pas l'en-tête. Tant que l'en-tête est en haut, cette couleur est donc son rouge ;
-   la page garde son fond, peint par-dessus en image (iOS n'en tient pas compte pour la zone de l'heure). Comme ESN. */
+   la page garde son fond, peint par-dessus en image (iOS n'en tient pas compte pour la zone de l'heure). Comme ESN.
+   L'image reste toujours en place et seule la couleur change, sans fondu : sinon le rouge se voit un instant. */
 @media (max-width: 899px) {
   html {
     min-height: 100vh;
     min-height: 100dvh;
+    background: linear-gradient(var(--bg-solid), var(--bg-solid)) var(--bg-solid);
   }
   html body {
     background: transparent;
   }
+  /* Second rempart : la page elle-même est opaque */
+  #root {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--bg-solid);
+  }
   html:not(.past-head):has(.page-head) {
-    background: linear-gradient(var(--bg-solid), var(--bg-solid)) var(--brand);
+    background-color: var(--brand);
   }
   html:not(.past-head):has(.demo-bar) {
-    background: linear-gradient(var(--bg-solid), var(--bg-solid)) var(--ink);
+    background-color: var(--ink);
   }
 }
 
@@ -3547,6 +3555,11 @@ polyline[class^='tone-'] {
 }
 .sidebar {
   view-transition-name: sidebar;
+}
+
+/* Derrière deux pages qui se fondent : le fond normal, pas le rouge de la zone de l'heure */
+::view-transition {
+  background: var(--bg-solid);
 }
 
 ::view-transition-old(tabbar),

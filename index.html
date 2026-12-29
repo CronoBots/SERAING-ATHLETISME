@@ -32,10 +32,9 @@
       })();
     </script>
     <style>
-      html { background: #f4f4f5; }
-      html[data-theme='dark'] { background: #0e0e10; }
+      html { background-color: #f4f4f5; }
+      html[data-theme='dark'] { background-color: #0e0e10; }
       /* Fond rouge sur toute la hauteur tant que l'écran d'ouverture est là : sur iPhone, un élément fixe s'arrête avant le bas */
-      html, body { transition: background-color 0.35s ease; }
       html:has(#splash:not(.hide)), html:has(#splash:not(.hide)) body { background: #db0000 !important; }
       /* Écran d'ouverture, comme l'icône : le coureur noir, le lettrage des pulls et la rubalise. Il déborde de 200 px en bas */
       #splash { position: fixed; inset: 0 0 -200px; z-index: 1000; box-sizing: border-box; padding-bottom: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #db0000; transition: opacity 0.35s ease; }
