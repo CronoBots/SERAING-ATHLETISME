@@ -2,6 +2,7 @@ import { APP_NAME, CLUB, TIMING } from '../club';
 import { AthleteRow } from '../components/bits';
 import { openInvite } from '../components/Invite';
 import { NotificationsSection } from '../components/Notifications';
+import { WhatsNewRow } from '../components/WhatsNew';
 import { NavBar, Row, Section, Segmented, SheetLayout, overlay } from '../components/ui';
 import { shortDate, time } from '../lib/format';
 import { catName } from '../lib/model';
@@ -59,7 +60,7 @@ export function Settings() {
   const mine = followed(s);
   return (
     <>
-      <NavBar title="Réglages" back="/" />
+      <NavBar title="Réglages" subtitle="Athlètes suivis, notifications et application" back="/" />
       <div className="page">
         <Section title="Athlètes suivis" footer="Ce choix reste sur cet appareil.">
           <div className="list">
@@ -84,9 +85,10 @@ export function Settings() {
         </Section>
         <Section title="Application">
           <div className="list">
-            {!s.demo && <Row icon="qr" title="Inviter une famille" sub="Lien ou QR code" chevron onClick={() => openInvite()} />}
-            <Row icon="install" title="Installer sur le téléphone" chevron onClick={openInstall} />
-            <Row icon="download" title="Exporter les résultats" sub="Fichier CSV pour Excel, athlètes suivis" onClick={exportCsv} />
+            {!s.demo && <Row icon="qr" className="ic-ink" title="Inviter une famille" sub="Lien ou QR code" chevron onClick={() => openInvite()} />}
+            <Row icon="install" className="ic-blue" title="Installer sur le téléphone" chevron onClick={openInstall} />
+            <Row icon="download" className="ic-green" title="Exporter les résultats" sub="Fichier CSV pour Excel, athlètes suivis" chevron onClick={exportCsv} />
+            <WhatsNewRow />
           </div>
         </Section>
         <Section title="Confidentialité" footer={`${APP_NAME} · version du ${shortDate(__BUILD_TIME__.slice(0, 10))}`}>

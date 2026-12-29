@@ -64,6 +64,7 @@ export function ProgressChart({ races }: { races: Race[] }) {
             </g>
           ))}
           {on != null && <line x1={x(at)} x2={x(at)} y1={t - 8} y2={H - b} className="cross-hair" />}
+          <polygon points={`${x(0)},${H - b} ${pts.map((p, i) => `${x(i)},${y(p.beaten!)}`).join(' ')} ${x(pts.length - 1)},${H - b}`} className="area" />
           <polyline points={pts.map((p, i) => `${x(i)},${y(p.beaten!)}`).join(' ')} className="line" />
           {pts.map((p, i) => (
             <g key={p.key}>
@@ -78,5 +79,20 @@ export function ProgressChart({ races }: { races: Race[] }) {
         </svg>
       </div>
     </div>
+  );
+}
+
+/** Tendance en miniature, à côté du chiffre écrit : décorative. */
+export function Sparkline({ values }: { values: number[] }) {
+  const [W, H] = [92, 34];
+  const x = (i: number) => 4 + ((W - 8) * i) / (values.length - 1);
+  const y = (v: number) => 4 + (H - 8) * (1 - v / 100);
+  const line = values.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+  return (
+    <svg className="spark" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <polygon points={`${x(0)},${H} ${line} ${x(values.length - 1)},${H}`} />
+      <polyline points={line} />
+      <circle cx={x(values.length - 1)} cy={y(values[values.length - 1])} r="3.5" />
+    </svg>
   );
 }

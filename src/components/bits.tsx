@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { type Athlete, type Race, catName } from '../lib/model';
 import type { CalendarEvent, CompInfo } from '../types';
-import { countdown, dayMonth, fromISO, gap, longDate, monthShort, place, plural, time } from '../lib/format';
+import { capital, countdown, dateRange, dayMonth, fromISO, gap, monthShort, pace, place, plural, time, weekday } from '../lib/format';
 import { navigate } from '../router';
 import { type State, followed, getState, refresh, select, toggleFollow, useStore } from '../store';
 import { haptic } from '../lib/motion';
+import { trendOf } from '../lib/insights';
+import { openEvent } from './EventSheet';
 import { Icon } from './Icon';
 import { openSearch } from './Search';
 import { Avatar, PlaceLabel, overlay } from './ui';
@@ -110,13 +112,21 @@ export const selectedAthlete = (s: State) => s.athletes.find((a) => a.id === s.s
 const STATUS: Record<string, string> = { DNF: 'Abandon', DQ: 'Disqualifié', DSQ: 'Disqualifié', DNS: 'Absent' };
 export const statusLabel = (s?: string) => (s ? (STATUS[s] ?? 'Non classé') : '');
 
+/** Points de catégorie gagnés depuis la course précédente. Un recul ne s'affiche pas : ce sont des enfants. */
+export const Trend = ({ value }: { value: number }) => (
+  <span className="trend up" title="Part de la catégorie battue, depuis la course précédente" aria-label={`en progrès de ${value} points depuis la course précédente`}>
+    ▲ {value}&nbsp;pts
+  </span>
+);
+
 /** Le résultat d'une course : place dans la catégorie, temps, écart avec la première place. */
-export function RaceLine({ race, who, showEvent = true }: { race: Race; who?: ReactNode; showEvent?: boolean }) {
+export function RaceLine({ race, who, athlete, showEvent = true }: { race: Race; who?: ReactNode; athlete?: Athlete; showEvent?: boolean }) {
+  const trend = athlete ? trendOf(athlete, race) : null;
   const sub = [
     who && showEvent ? race.event.title : null,
     race.relay ? `Relais · ${race.row.name}` : null,
     race.overall != null && race.of !== race.overallOf ? `${race.overall}/${race.overallOf} au général` : null,
-    race.gap ? gap(race.gap) : null,
+    race.distance && race.time && !race.row.status ? pace(race.time, race.distance) : null,
   ].filter(Boolean);
   return (
     <button type="button" className="row race-line" onClick={() => navigate(`/course/${race.comp.id}/${race.event.id}`)}>
@@ -125,7 +135,10 @@ export function RaceLine({ race, who, showEvent = true }: { race: Race; who?: Re
         <span className="row-title">{who ?? race.event.title}</span>
         {sub.length > 0 && <span className="row-sub">{sub.join(' · ')}</span>}
       </span>
-      <span className="time-big">{race.row.status ? statusLabel(race.row.status) : time(race.time)}</span>
+      <span className="result-time">
+        <span className="time-big">{race.row.status ? statusLabel(race.row.status) : time(race.time)}</span>
+        {trend && trend > 0 ? <Trend value={trend} /> : race.gap ? <span className="row-sub">{gap(race.gap)}</span> : null}
+      </span>
     </button>
   );
 }
@@ -135,21 +148,18 @@ export const compSub = (c: CompInfo) => [dayMonth(c.date), place(c)].filter(Bool
 /** Compétition à venir du calendrier. */
 export function EventRow({ event, today }: { event: CalendarEvent; today: string }) {
   return (
-    <div className="row event-row">
+    <button type="button" className="row event-row" onClick={() => openEvent(event)}>
       <DateBlock iso={event.start} accent={event.kind === 'cross'} />
-      <div className="row-body">
-        <div className="row-title">{event.name}</div>
-        <div className="row-sub">
-          {event.place}
-          {event.note ? ` · ${event.note}` : ''}
-        </div>
-        <div className="row-sub">
-          {longDate(event.start)}
-          {event.end ? ` et ${longDate(event.end)}` : ''}
-        </div>
-      </div>
-      <span className="badge">{countdown(event.start, today)}</span>
-    </div>
+      <span className="row-body">
+        <span className="row-title">{event.name}</span>
+        <span className="row-sub">{[event.end ? dateRange(event.start, event.end) : capital(weekday(event.start)), event.place].join(' · ')}</span>
+        <span className="tl-badges">
+          <span className="badge soon">{countdown(event.start, today)}</span>
+          <span className="badge">{event.kind === 'cross' ? 'Cross' : 'En salle'}</span>
+        </span>
+      </span>
+      <Icon name="chevronRight" className="chev" />
+    </button>
   );
 }
 export const upcoming = (events: CalendarEvent[], today: string) => events.filter((e) => (e.end ?? e.start) >= today).sort((a, b) => a.start.localeCompare(b.start));

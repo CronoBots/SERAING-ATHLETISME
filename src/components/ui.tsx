@@ -1,3 +1,4 @@
+import { usePhoto } from '../lib/photo';
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, type IconName } from './Icon';
@@ -575,7 +576,9 @@ export function NavBar({
 /* ------------------------------------------------------------------------ */
 
 /** Initiales de l'athlète. */
-export function Avatar({ athlete, size = 40 }: { athlete: { first: string; last: string }; size?: number }) {
+export function Avatar({ athlete, size = 40 }: { athlete: { id?: string; first: string; last: string }; size?: number }) {
+  const photo = usePhoto(athlete.id);
+  if (photo) return <img className="avatar" src={photo} alt="" width={size} height={size} style={{ width: size, height: size }} />;
   return (
     <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.38 }} aria-hidden="true">
       {`${athlete.first[0] ?? ''}${athlete.last[0] ?? ''}`.toUpperCase()}

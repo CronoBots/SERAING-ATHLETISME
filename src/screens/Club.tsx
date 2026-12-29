@@ -1,35 +1,89 @@
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { CLUB } from '../club';
 import { AthleteRow, HeadActions } from '../components/bits';
 import { useWide } from '../components/Desk';
+import { Kit, mapUrl } from '../components/EventSheet';
+import { Icon, type IconName } from '../components/Icon';
 import { SearchField, matches } from '../components/Search';
 import { openInvite } from '../components/Invite';
-import { Empty, NavBar, Row, Section, Segmented } from '../components/ui';
-import { capital, plural } from '../lib/format';
-import { CATS, catPlural, tally } from '../lib/model';
+import { Avatar, Empty, NavBar, Row, Section, Segmented } from '../components/ui';
+import { capital, dayMonth, daysBetween, plural, todayISO } from '../lib/format';
+import { medalTable, seasonOf } from '../lib/insights';
+import { type Athlete, CATS, catName, catPlural, tally } from '../lib/model';
 import { navigate } from '../router';
 import { useStore } from '../store';
 import { Tiles } from './Home';
 import { Trainings } from './Agenda';
 
+/** Une information à déplier. */
+function Fold({ icon, title, sub, children }: { icon: IconName; title: string; sub: string; children: ReactNode }) {
+  return (
+    <details className="fold">
+      <summary className="row">
+        <span className="row-icon">
+          <Icon name={icon} />
+        </span>
+        <span className="row-body">
+          <span className="row-title">{title}</span>
+          <span className="row-sub">{sub}</span>
+        </span>
+        <Icon name="chevronDown" className="chev" />
+      </summary>
+      <div className="fold-body">{children}</div>
+    </details>
+  );
+}
+
+function Medals({ athletes, season }: { athletes: Athlete[]; season: string }) {
+  const [all, setAll] = useState(false);
+  const table = useMemo(() => medalTable(athletes, season), [athletes, season]);
+  if (!table.length) return null;
+  return (
+    <Section title="Podiums de la saison" footer="Courses individuelles et relais, dans la catégorie de l’athlète.">
+      <div className="list">
+        {(all ? table : table.slice(0, 5)).map(({ athlete, medals }) => (
+          <button key={athlete.id} type="button" className="row" onClick={() => navigate(`/athlete/${athlete.id}`)}>
+            <Avatar athlete={athlete} size={36} />
+            <span className="row-body">
+              <span className="row-title">{athlete.name}</span>
+              <span className="row-sub">{catName(athlete.cat, athlete.sex)}</span>
+            </span>
+            <span className="medals" aria-label={`${plural(medals[0], 'victoire')}, ${medals[1]} fois 2e, ${medals[2]} fois 3e`}>
+              {medals.map((n, i) => (n ? <span key={i} className={`place-${i + 1}`}>{n}</span> : null))}
+            </span>
+          </button>
+        ))}
+        {!all && table.length > 5 && (
+          <button type="button" className="row more" onClick={() => setAll(true)}>
+            Voir les {table.length} athlètes
+          </button>
+        )}
+      </div>
+    </Section>
+  );
+}
+
 export function ClubScreen() {
   const s = useStore();
   const wide = useWide();
-  const t = useMemo(() => tally(s.athletes), [s.athletes]);
+  const season = seasonOf(s.index?.comps[0]?.date ?? todayISO());
+  const t = useMemo(() => tally(s.athletes, (r) => seasonOf(r.comp.date) === season), [s.athletes, season]);
+  const today = todayISO();
   const left = (
     <>
-      <Section title="Saison de cross" footer="Résultats publiés par AB Timing. Une équipe de relais compte pour un départ.">
+      <Section title={`Saison ${season}`} footer="Résultats publiés par AB Timing. Une équipe de relais compte pour un départ.">
         <div className="card">
           <Tiles items={[{ label: 'Athlètes', value: t.athletes }, { label: 'Départs', value: t.starts }, { label: 'Podiums', value: t.podiums, sub: plural(t.wins, 'victoire') }]} />
         </div>
       </Section>
-      <Section title="Le club en chiffres">
+      <Section>
         <div className="list">
           <Row icon="users" title="Athlètes" sub="Par catégorie, avec leurs résultats" value={s.athletes.length} chevron onClick={() => navigate('/athletes')} />
-          <Row icon="trophy" title="Records du club" sub="Des benjamins aux masters" value={s.records.length || undefined} chevron onClick={() => navigate('/records')} />
-          {!s.demo && <Row icon="qr" title="Inviter une famille" sub="Lien ou QR code d’invitation" chevron onClick={() => openInvite()} />}
+          <Row icon="trophy" className="ic-gold" title="Records du club" sub="Des benjamins aux masters" value={s.records.length || undefined} chevron onClick={() => navigate('/records')} />
+          {!s.demo && <Row icon="qr" className="ic-ink" title="Inviter une famille" sub="Lien ou QR code d’invitation" chevron onClick={() => openInvite()} />}
         </div>
       </Section>
+      <Medals athletes={s.athletes} season={season} />
       <Trainings />
     </>
   );
@@ -38,28 +92,39 @@ export function ClubScreen() {
       {s.news.length > 0 && (
         <Section title="Nouvelles du club">
           <div className="list">
-            {s.news.slice(0, 6).map((n) => (
-              <Row key={n.url} title={n.title} href={n.url} external />
+            {s.news.slice(0, 5).map((n) => (
+              <Row key={n.url} title={n.title} sub={dayMonth(n.date)} value={daysBetween(n.date, today) <= 7 ? <span className="badge new">Nouveau</span> : undefined} href={n.url} external />
             ))}
           </div>
         </Section>
       )}
       {s.club && (
-        <Section title="Secrétariat" footer={s.club.officeNote}>
+        <Section title="Bon à savoir">
           <div className="list">
-            {s.club.office.map((o) => (
-              <Row key={o.when} title={o.when} value={o.time} />
-            ))}
-            <Row icon="call" title={CLUB.phone} href={`tel:${CLUB.phone.replace(/\s/g, '')}`} />
+            <Fold icon="clipboard" title="Dans le sac pour un cross" sub="Équipement et dossard">
+              <Kit />
+            </Fold>
+            <Fold icon="info" title="Secrétariat" sub={s.club.office.map((o) => o.when.toLowerCase()).slice(0, 2).join(' et ')}>
+              <dl className="hours">
+                {s.club.office.map((o) => (
+                  <div key={o.when}>
+                    <dt>{o.when}</dt>
+                    <dd>{o.time}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="kit-note">{s.club.officeNote}</p>
+            </Fold>
           </div>
         </Section>
       )}
-      <Section title="Adresse et liens" footer={CLUB.sections.join(' · ')}>
+      <Section title="Contact et liens" footer={CLUB.sections.join(' · ')}>
         <div className="list">
-          <Row icon="pin" title={CLUB.address} sub="Piste du Bois de l’Abbaye" href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(CLUB.address)}`} external />
-          <Row title="Site du club" href={CLUB.website} external />
-          <Row title="S’inscrire au club" sub="Cotisations et essais gratuits" href={CLUB.signup} external />
-          <Row title="Facebook" href={CLUB.facebook} external />
+          <Row icon="call" className="ic-green" title={CLUB.phone} sub="Appeler le club" href={`tel:${CLUB.phone.replace(/\s/g, '')}`} />
+          <Row icon="pin" title={CLUB.address} sub="Piste du Bois de l’Abbaye" href={mapUrl(CLUB.address)} external />
+          <Row icon="edit" className="ic-gold" title="S’inscrire au club" sub="Cotisations et essais gratuits" href={CLUB.signup} external />
+          <Row icon="link" className="ic-ink" title="Site du club" href={CLUB.website} external />
+          <Row icon="users" className="ic-blue" title="Facebook" href={CLUB.facebook} external />
         </div>
       </Section>
     </>

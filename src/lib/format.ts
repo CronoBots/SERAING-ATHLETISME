@@ -9,6 +9,7 @@ const fmt = (o: Intl.DateTimeFormatOptions) => {
   return (iso: string) => f.format(fromISO(iso));
 };
 export const longDate = fmt({ weekday: 'long', day: 'numeric', month: 'long' });
+export const weekday = fmt({ weekday: 'long' });
 export const shortDate = fmt({ day: 'numeric', month: 'short', year: 'numeric' });
 export const dayMonth = fmt({ day: 'numeric', month: 'short' });
 export const monthYear = fmt({ month: 'long', year: 'numeric' });

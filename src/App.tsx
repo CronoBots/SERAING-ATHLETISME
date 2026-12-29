@@ -173,9 +173,10 @@ export function App() {
       <main className="main" key={page || 'home'}>
         {demo && (
           <div className="demo-bar" role="region" aria-label="Démonstration">
-            <span>Démo · athlètes fictifs</span>
-            <button type="button" onClick={() => openInvite(true)}>
-              Partager
+            <b>Démo</b>
+            <span>Athlètes fictifs</span>
+            <button type="button" className="round" onClick={() => openInvite(true)} aria-label="Partager la démo">
+              <Icon name="share" />
             </button>
             <button type="button" onClick={stopDemo}>
               Quitter

@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { CLUB, TIMING } from '../club';
-import { AthleteChips, DateBlock, HeadActions, RaceLine, compSub, selectedAthlete, statusLabel } from '../components/bits';
+import { AthleteChips, DateBlock, Trend, HeadActions, RaceLine, compSub, selectedAthlete, statusLabel } from '../components/bits';
 import { useWide } from '../components/Desk';
 import { Icon } from '../components/Icon';
+import { Replay } from '../components/Replay';
 import { SearchField, matches } from '../components/Search';
-import { Empty, NavBar, PlaceLabel, Row, Section, Segmented } from '../components/ui';
+import { Avatar, Empty, NavBar, PlaceLabel, Row, Section, Segmented } from '../components/ui';
 import { capital, distance, gap, longDate, pace, place, plural, time } from '../lib/format';
+import { risersOf, seasonOf } from '../lib/insights';
 import { type Athlete, type Race, catCode, personId, rankingOf, tally } from '../lib/model';
 import { navigate, useRoute } from '../router';
 import { useStore } from '../store';
@@ -14,11 +16,12 @@ import { MeetSummary } from './Home';
 
 const official = (id: string) => `${TIMING.url}competition.php?id=${id}`;
 
-function CompCard({ comp, races }: { comp: CompInfo; races?: Race[] }) {
+function CompCard({ comp, races, athlete }: { comp: CompInfo; races?: Race[]; athlete?: Athlete }) {
   const { athletes } = useStore();
   const t = useMemo(() => tally(athletes, (r) => r.comp.id === comp.id), [athletes, comp.id]);
+  const medal = races?.some((r) => r.place != null && r.place <= 3);
   return (
-    <article className="tl-card">
+    <article className={`tl-card${medal ? ' medal-day' : ''}`}>
       <button type="button" className="tl-head" onClick={() => navigate(`/competition/${comp.id}`)}>
         <DateBlock iso={comp.date} />
         <span className="row-body">
@@ -26,6 +29,7 @@ function CompCard({ comp, races }: { comp: CompInfo; races?: Race[] }) {
           <span className="row-sub">{place(comp)}</span>
           <span className="tl-badges">
             {/^challenge de cross/i.test(comp.series) && <span className="badge">Challenge</span>}
+            {races?.map((r) => (r.beaten != null && !r.relay ? <span className="badge" key={r.key}>{`${r.beaten}\u00a0% derrière`}</span> : null))}
             {!races && <span className="badge">{plural(t.athletes, 'athlète')}</span>}
             {!races && t.podiums > 0 && <span className="badge pb">{plural(t.podiums, 'podium')}</span>}
             {!comp.official && <span className="badge">Provisoire</span>}
@@ -36,7 +40,7 @@ function CompCard({ comp, races }: { comp: CompInfo; races?: Race[] }) {
       {races && (
         <div className="tl-results">
           {races.map((r) => (
-            <RaceLine key={r.key} race={r} />
+            <RaceLine key={r.key} race={r} athlete={athlete} />
           ))}
         </div>
       )}
@@ -47,12 +51,23 @@ function CompCard({ comp, races }: { comp: CompInfo; races?: Race[] }) {
 /** Compétitions d'un athlète, avec ses résultats. */
 export function AthleteMeets({ athlete }: { athlete: Athlete }) {
   const comps = [...new Map(athlete.races.map((r) => [r.comp.id, r.comp])).values()];
+  const seasons = [...new Set(comps.map((c) => seasonOf(c.date)))];
   return (
-    <div className="stack">
-      {comps.map((c) => (
-        <CompCard key={c.id} comp={c} races={athlete.races.filter((r) => r.comp.id === c.id)} />
-      ))}
-    </div>
+    <>
+      {seasons.map((name) => {
+        const list = comps.filter((c) => seasonOf(c.date) === name);
+        return (
+          <div className="timeline" key={name}>
+            <h3>
+              Saison {name} <span>{plural(list.length, 'compétition')}</span>
+            </h3>
+            {list.map((c) => (
+              <CompCard key={c.id} comp={c} athlete={athlete} races={athlete.races.filter((r) => r.comp.id === c.id)} />
+            ))}
+          </div>
+        );
+      })}
+    </>
   );
 }
 
@@ -101,7 +116,7 @@ export function Results() {
         ) : (
           <>
             <Section title="Avec le club">
-              <div className="stack">
+              <div className="timeline">
                 {ours.map((c) => (
                   <CompCard key={c.id} comp={c} />
                 ))}
@@ -111,6 +126,12 @@ export function Results() {
                   <Empty icon="flag" title="Pas encore de résultats" text="Ils arrivent ici dès leur publication." />
                 </div>
               )}
+            </Section>
+            <Section title="Le club">
+              <div className="list">
+                <Row icon="trophy" title="Records du club" sub="Des benjamins aux masters" chevron onClick={() => navigate('/records')} />
+                <Row icon="users" title="Athlètes" sub="Par catégorie, avec leurs résultats" chevron onClick={() => navigate('/athletes')} />
+              </div>
             </Section>
             {others.length > 0 && (
               <Section title="Sans athlète du club">
@@ -169,6 +190,7 @@ export function CompetitionScreen({ id }: { id: string }) {
         }
     return m;
   }, [s.athletes, id]);
+  const risers = useMemo(() => risersOf(s.athletes, id), [s.athletes, id]);
   if (!info || !comp) return <Missing title="Compétition" />;
   const podiums = [...byEvent.values()].flatMap((e) => [...e.values()]).filter((x) => x.race.place != null && x.race.place <= 3).sort((a, b) => a.race.place! - b.race.place!);
   const line = (x: { race: Race; names: string[] }, showEvent = false) => <RaceLine key={x.race.key} race={x.race} who={x.names.join(', ')} showEvent={showEvent} />;
@@ -195,6 +217,22 @@ export function CompetitionScreen({ id }: { id: string }) {
             {podiums.length > 0 && (
               <Section title="Podiums">
                 <div className="list">{podiums.map((x) => line(x, true))}</div>
+              </Section>
+            )}
+            {risers.length > 0 && (
+              <Section title="Plus belles progressions" footer="Points gagnés dans la part de la catégorie battue, depuis la course précédente.">
+                <div className="list">
+                  {risers.map((x) => (
+                    <button type="button" className="row" key={x.race.key} onClick={() => navigate(`/athlete/${x.athlete.id}`)}>
+                      <Avatar athlete={x.athlete} size={34} />
+                      <span className="row-body">
+                        <span className="row-title">{x.athlete.name}</span>
+                        <span className="row-sub">{`${x.race.place}e sur ${x.race.of} · ${x.race.event.title}`}</span>
+                      </span>
+                      <Trend value={x.diff} />
+                    </button>
+                  ))}
+                </div>
               </Section>
             )}
             <div className={wide ? 'columns' : undefined}>
@@ -282,6 +320,12 @@ export function RaceScreen({ comp: compId, id }: { comp: string; id: string }) {
     return own ? (event.ranks.find((r) => r === own)?.code ?? 'scratch') : 'scratch';
   }, [event]); // eslint-disable-line react-hooks/exhaustive-deps
   const [code, setCode] = useState(wanted ?? auto);
+  // Course rejouée pour l'athlète suivi, sinon pour la meilleure place du club
+  const star = useMemo(() => {
+    if (!event || event.relay) return null;
+    const runs = s.athletes.flatMap((a) => a.races.filter((r) => r.comp.id === compId && r.event.id === id && r.place != null).map((race) => ({ race, name: a.first, mine: s.follow.includes(a.id) })));
+    return runs.sort((a, b) => Number(b.mine) - Number(a.mine) || a.race.place! - b.race.place!)[0] ?? null;
+  }, [s.athletes, s.follow, event, compId, id]);
   if (!info || !event) return <Missing title="Course" />;
   // Un seul classement par catégorie, identique au général : rien à choisir
   const ranks = event.ranks.filter((r) => r.rows.length && r.rows.length < event.rows.length);
@@ -306,6 +350,11 @@ export function RaceScreen({ comp: compId, id }: { comp: string; id: string }) {
               </button>
             ))}
           </div>
+        )}
+        {star && (
+          <Section title="Revoir la course">
+            <Replay key={star.race.key} race={star.race} name={star.name} />
+          </Section>
         )}
         <SearchField value={q} onChange={setQ} label="Nom ou club" />
         {event.status !== 'official' && <p className="callout">Classement provisoire : il peut encore changer.</p>}

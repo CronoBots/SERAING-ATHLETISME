@@ -2,11 +2,11 @@
 
 L'application gratuite des athlètes de **Seraing Athlétisme** et de leurs familles : résultats des cross, progression, records du club et calendrier. Elle s'installe sur le téléphone (PWA) et reste lisible hors ligne. Même esprit que l'application ESN Compétition des nageurs.
 
-- **Accueil** : derniers résultats des athlètes suivis, bilan du club à la dernière compétition, prochains rendez-vous, nouvelles.
-- **Agenda** : cross et compétitions en salle, entraînements, sac à préparer, export vers le calendrier du téléphone.
+- **Accueil** : à ne pas manquer, prochain cross avec le compte à rebours, derniers résultats, fiches des athlètes suivis.
+- **Agenda** : calendrier du mois, cross et compétitions en salle, entraînements du groupe suivi, sac à préparer, export vers le calendrier du téléphone.
 - **Résultats** : ceux des athlètes suivis ou de tout le club ; classement complet de chaque course, par catégorie, avec recherche.
-- **Athlète** : chiffres de la saison, progression, adversaires réguliers.
-- **Club** : bilan de la saison, athlètes, records, secrétariat, liens.
+- **Athlète** : chiffres clés, palmarès, progression, objectifs en secondes, course rejouée (simulation), bilan de saison à partager en image, adversaires réguliers. La photo reste sur le téléphone.
+- **Club** : bilan et podiums de la saison, athlètes, records, secrétariat, liens.
 
 ## Mise en service
 

@@ -4,6 +4,7 @@ import { type Coffre, normalizeKey, openCoffre, unseal } from './lib/coffre.ts';
 import { type Athlete, buildAthletes } from './lib/model.ts';
 import { demoData } from './lib/demo.ts';
 import { todayISO } from './lib/format.ts';
+import { clearPhotos } from './lib/photo.ts';
 import { disablePush } from './lib/push.ts';
 
 /**
@@ -264,6 +265,7 @@ export function stopDemo() {
 /** Retire la clé et les athlètes suivis de ce téléphone. */
 export function forget() {
   void disablePush();
+  clearPhotos();
   for (const k of [KEY, FOLLOW, SEEN]) local.set(k, null);
   clubKey = null;
   privateKey = null;
