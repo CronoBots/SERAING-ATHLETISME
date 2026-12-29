@@ -1486,6 +1486,39 @@ a.row:active {
   margin: 0 auto;
 }
 
+.replay-now {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 8px;
+}
+
+.replay-now span {
+  display: flex;
+  flex-direction: column;
+}
+
+.replay-now span + span {
+  text-align: right;
+}
+
+.replay-now small {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.replay-now b {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.replay-now em {
+  font-size: 17px;
+  font-style: normal;
+}
+
 .replay-bar {
   display: flex;
   align-items: center;
@@ -1511,14 +1544,10 @@ a.row:active {
 }
 
 .replay-bar p {
-  min-height: 42px;
+  min-height: 22px;
   margin: 2px 0 0;
   font-size: 15px;
   line-height: 1.35;
-}
-
-.replay-bar p b {
-  font-variant-numeric: tabular-nums;
 }
 
 .replay input {
@@ -3308,12 +3337,20 @@ polyline[class^='tone-'] {
 }
 
 .sheet-backdrop {
+  /* iPhone : un élément fixe qui touche le haut de l'écran donne sa couleur à la zone de l'heure, et iOS la garde après
+     (WebKit, LocalFrameView::fixedContainerEdges). Il ignore un élément bien plus haut que l'écran et qui a un contenu :
+     d'où le débordement en bas et le ::before vide. Même règle pour la page bloquée (html.scroll-lock body). */
   position: fixed;
-  inset: 0;
+  inset: 0 0 -25vh;
   z-index: 100;
-  /* Peint en image : avec une couleur, l'iPhone la prend pour la zone de l'heure et la garde après la fermeture */
-  background: linear-gradient(rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.42));
+  background: rgba(0, 0, 0, 0.42);
   animation: fade-in 0.25s ease;
+}
+
+.sheet-backdrop::before {
+  content: '';
+  display: block;
+  height: 1px;
 }
 
 .sheet-backdrop.closing {
@@ -3771,6 +3808,7 @@ html.scroll-lock body {
   top: calc(-1 * var(--lock-y, 0px));
   left: 0;
   right: 0;
+  min-height: 125vh;
   overflow: hidden;
 }
 

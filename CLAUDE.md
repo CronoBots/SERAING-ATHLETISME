@@ -17,7 +17,7 @@ PWA React + TypeScript + Vite, sans serveur ni compte. Textes, commentaires, com
 ## Repères
 - `scripts/abtiming.mjs`, `scripts/siteclub.mjs` : lecture des pages (fonctions pures, testées). `scripts/releve.mjs` : robot. `scripts/coffre.mjs` : clés.
 - `src/lib/model.ts` : athlètes, places, relais, adversaires. Un athlète est reconnu par les mots de son nom, triés et sans accents (les relais écrivent « Nom Prénom »).
-- `src/lib/insights.ts` : progression, objectifs, bilan de saison, podiums (testé). Un recul d'un enfant ne s'affiche jamais en négatif. `src/components/Replay.tsx` : course rejouée à allure régulière, toujours annoncée comme une simulation.
+- `src/lib/insights.ts` : progression, objectifs, bilan de saison, podiums (testé). Un recul d'un enfant ne s'affiche jamais en négatif. `src/components/Replay.tsx` : course rejouée à allure régulière, toujours annoncée comme une simulation ; la position en course (`rankAt`) est une estimation d'après les temps finaux et le dit.
 - `src/lib/courses.ts` : parcours officiels redessinés d'après les plans des organisateurs (Seraing et Spa 2026) ; WACO et Hautes-Fagnes 2026, minimes, relevés par GPS (`gps: true` : la forme seule, jamais les coordonnées, l'heure ni l'allure). Un nouveau plan se recopie point par point et s'ajoute à `PLANS` ; le test vérifie l'échelle.
 - `src/screens/Performance.tsx` : une course d'un athlète, pour tous, d'après les seuls résultats officiels (`aroundOf`, `binsOf`, `clubmatesOf` dans `insights.ts`). Aucune valeur inventée.
 - `src/lib/photo.ts` : photo d'un athlète, gardée sur le téléphone, jamais envoyée.

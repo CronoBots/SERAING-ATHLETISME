@@ -217,19 +217,26 @@ function ScrollTop() {
       raf = requestAnimationFrame(() => {
         setShow(window.scrollY > window.innerHeight * 0.8);
         const head = document.querySelector('.page-head');
-        // Sans en-tête encore affiché (ouverture), la zone reste rouge, comme l'écran d'ouverture
-        document.documentElement.classList.toggle('past-head', !!head && head.getBoundingClientRect().bottom <= 8);
+        // Pas d'en-tête : rouge pendant l'écran d'ouverture, couleur du fond ensuite
+        document.documentElement.classList.toggle('past-head', head ? head.getBoundingClientRect().bottom <= 8 : !document.getElementById('splash'));
         syncThemeColor();
       });
     };
     onScroll();
+    const later = setTimeout(onScroll, 1200);
     const onRoute = () => {
       onScroll();
       setTimeout(onScroll, 450);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('hashchange', onRoute);
+    // Retour dans l'application après une pause : iOS peut avoir bougé la page sans prévenir
+    window.addEventListener('pageshow', onScroll);
+    document.addEventListener('visibilitychange', onScroll);
     return () => {
+      clearTimeout(later);
+      window.removeEventListener('pageshow', onScroll);
+      document.removeEventListener('visibilitychange', onScroll);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('hashchange', onRoute);
       cancelAnimationFrame(raf);

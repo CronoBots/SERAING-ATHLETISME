@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoData } from '../src/lib/demo.ts';
-import { aroundOf, binsOf, clubmatesOf, doneAt, fieldOf, goalsOf, medalTable, risersOf, seasonOf, seasonRecap, soloOf, trendOf } from '../src/lib/insights.ts';
+import { rankAt, aroundOf, binsOf, clubmatesOf, doneAt, fieldOf, goalsOf, medalTable, risersOf, seasonOf, seasonRecap, soloOf, trendOf } from '../src/lib/insights.ts';
 import { buildAthletes } from '../src/lib/model.ts';
 import type { Comp, CompInfo, ResultRow } from '../src/types.ts';
 
@@ -50,6 +50,14 @@ describe('Progression et objectifs', () => {
     expect(bins.filter((b) => b.mine)).toMatchObject([{ from: 240, to: 255 }]);
     expect(clubmatesOf(last, [lea], lea.id)).toEqual([]);
     expect(clubmatesOf(last, [lea], 'autre')).toHaveLength(1);
+  });
+
+  it('estime la position en course d’après les temps finaux', () => {
+    // À allure régulière, l'ordre est celui de l'arrivée du début à la fin
+    expect([10, 100, 200].map((t) => rankAt(last, t, doneAt(t, last.time!)))).toEqual([6, 6, 6]);
+    expect(rankAt(last, 0, 0)).toBeNull();
+    // Partie plus vite que toutes, puis dernière en chemin : l'arrivée reste officielle
+    expect([rankAt(last, 100, 0.9), rankAt(last, 100, 0.01), rankAt(last, last.time!, 1)]).toEqual([1, 21, 6]);
   });
 
   it('compte les podiums du club', () => {

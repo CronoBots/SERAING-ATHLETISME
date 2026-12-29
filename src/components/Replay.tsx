@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Sample, along, at, flat } from '../lib/activity';
 import { type Pt, courseOf, evenly, rounded } from '../lib/courses';
 import { distance, ordinal, time } from '../lib/format';
-import { doneAt, fieldOf } from '../lib/insights';
+import { doneAt, fieldOf, rankAt } from '../lib/insights';
 import type { Race } from '../lib/model';
 import { reducedMotion } from '../lib/motion';
 import { useTheme } from '../lib/theme';
@@ -127,7 +127,8 @@ export function Replay({ race, name, track }: { race: Race; name: string; track?
   if (field.length < 2 || race.time == null || !race.distance) return null;
   const here = Math.round(own(t) * race.distance);
   const front = Math.round(doneAt(t, lead) * race.distance);
-  const status = t === 0 ? 'Au départ' : t >= race.time ? `${name} est à l’arrivée : ${ordinal(race.place!)} en ${time(race.time)}` : here >= front ? `${name} court en tête` : `${name} est à ${front - here}\u00a0m de la tête`;
+  const status = t === 0 ? 'Touchez lecture pour voir la course' : t >= race.time ? `${name} est à l’arrivée : ${ordinal(race.place!)} en ${time(race.time)}` : here >= front ? `${name} court en tête` : `${name} est à ${front - here}\u00a0m de la tête`;
+  const rank = rankAt(race, t, own(t));
   const play = () => {
     if (on) return setOn(false);
     if (reducedMotion()) return setT((x) => (x >= last ? 0 : x >= lead ? last : lead));
@@ -137,6 +138,18 @@ export function Replay({ race, name, track }: { race: Race; name: string; track?
   return (
     <div className="card replay">
       <canvas ref={canvas} style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label={`Course rejouée : ${field.length} classés, ${name} termine ${ordinal(race.place!)}`} />
+      <div className="replay-now">
+        <span>
+          <small>Temps</small>
+          <b>{time(t)}</b>
+        </span>
+        <span>
+          <small>{rank == null ? 'Au départ' : t >= race.time ? 'Place officielle' : 'Position d’après le temps final'}</small>
+          <b>
+            {rank == null ? race.of : ordinal(rank)} <em>{rank == null ? 'classés' : `sur ${race.of}`}</em>
+          </b>
+        </span>
+      </div>
       <div className="replay-bar">
         <button type="button" className="replay-play" onClick={play} aria-label={on ? 'Pause' : 'Revoir la course'}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -146,7 +159,7 @@ export function Replay({ race, name, track }: { race: Race; name: string; track?
         <div className="grow">
           <input type="range" min={0} max={last} step={0.5} value={t} onChange={(e) => (setOn(false), setT(Number(e.target.value)))} aria-label="Moment de la course" style={{ '--p': `${(t / last) * 100}%` } as React.CSSProperties} />
           <p>
-            <b>{time(t)}</b> {status}
+            {status}
           </p>
         </div>
       </div>
@@ -159,7 +172,9 @@ export function Replay({ race, name, track }: { race: Race; name: string; track?
       <p className="replay-note">
         <Icon name="info" />
         <span>
-          {track ? `Parcours et allure de ${name} d’après sa trace GPS. Les autres avancent à allure régulière, d’après leur temps officiel.` : 'Simulation à allure régulière, d’après les temps officiels. '}
+          {track
+            ? `Parcours et allure de ${name} d’après sa trace GPS. Les autres avancent à allure régulière, calculée sur leur temps final : la position en course est donc une estimation, seule la place à l’arrivée est officielle.`
+            : 'Simulation à allure régulière, calculée sur le temps final de chacun : la position affichée en course est donc celle de l’arrivée, pas l’ordre réel en chemin. '}
           {track ? null : course.official && course.gps ? (
             'Parcours relevé par GPS le jour de la course.'
           ) : course.official ? (

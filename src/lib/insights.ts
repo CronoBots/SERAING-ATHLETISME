@@ -144,3 +144,15 @@ export const clubmatesOf = (race: Race, athletes: Athlete[], self: string) =>
   athletes
     .flatMap((a) => a.races.filter((r) => a.id !== self && r.comp.id === race.comp.id && r.event.id === race.event.id && r.place != null).map((r) => ({ athlete: a, race: r })))
     .sort((x, y) => (x.race.time ?? Infinity) - (y.race.time ?? Infinity));
+
+/**
+ * Position estimée à l'instant `t` : `part` est la part du parcours faite par l'athlète, les autres avancent à l'allure
+ * régulière de leur temps final. À l'arrivée, c'est la place officielle. `null` au départ, où tout le monde est à égalité.
+ */
+export function rankAt(race: Race, t: number, part: number): number | null {
+  if (t <= 0 || race.place == null || race.time == null) return null;
+  if (part >= 1 || t >= race.time) return race.place;
+  // Sans trace, l'égalité de calcul se joue au temps final
+  const ahead = fieldOf(race).filter((x) => x.row !== race.row && x.row.time != null && doneAt(t, x.row.time) > part + 1e-9);
+  return ahead.length + 1;
+}
