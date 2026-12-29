@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { lock, unlock } from '../scripts/prevenir.mjs';
 import { type Subscription, athleteKey, messagesFor, newsMessages, reminders, resultMessages } from '../src/lib/messages.ts';
@@ -65,5 +66,9 @@ describe('Notifications', () => {
     const file = lock(cipher, [{ title: 'Léa Fictive' }]);
     expect(file.toString('latin1')).not.toContain('Fictive');
     expect(unlock(cipher, file)).toEqual([{ title: 'Léa Fictive' }]);
+  });
+
+  it('se lance avec Node seul, comme dans le workflow (Vitest accepte des imports que Node refuse)', () => {
+    expect(execFileSync('node', ['--no-warnings', 'scripts/prevenir.mjs', 'envoyer'], { encoding: 'utf8' })).toContain('rien à envoyer');
   });
 });

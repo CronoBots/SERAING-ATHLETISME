@@ -11,7 +11,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { messagesFor } from '../src/lib/messages.ts';
 import { ROBOT_URL } from '../src/lib/pushApi.ts';
 
