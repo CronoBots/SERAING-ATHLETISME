@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { courseOf } from '../lib/courses';
 import { distance, ordinal, time } from '../lib/format';
 import { doneAt, fieldOf } from '../lib/insights';
 import type { Race } from '../lib/model';
@@ -6,10 +7,10 @@ import { reducedMotion } from '../lib/motion';
 import { useTheme } from '../lib/theme';
 import { Icon } from './Icon';
 
-/** Boucle de cross dessinée, pas le vrai parcours (il n'est pas publié). */
-const COURSE = 'M40 128 C22 92 38 44 86 34 C130 24 138 66 178 62 C222 58 226 18 272 24 C322 30 330 86 306 116 C284 142 240 112 200 122 C150 134 160 158 112 154 C76 152 54 150 40 128 Z';
-const [W, H] = [345, 176];
+const W = 345;
+const PAD = 14;
 const SECONDS = 14;
+const STEPS = 1500;
 
 /**
  * « Revoir la course » : chacun avance à l'allure régulière qui donne son temps officiel. L'ordre et les écarts à
@@ -19,12 +20,22 @@ export function Replay({ race, name }: { race: Race; name: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const theme = useTheme();
   const field = useMemo(() => fieldOf(race).filter((x) => x.row.time != null), [race]);
-  const points = useMemo(() => {
+  const course = useMemo(() => courseOf(race.comp.id, race.distance), [race]);
+  // Le plan mis à la largeur de la carte, puis un point tous les 1/1500 du parcours
+  const { points, line, H } = useMemo(() => {
+    const xs = course.points.map((p) => p[0]);
+    const ys = course.points.map((p) => p[1]);
+    const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
+    const k = (W - 2 * PAD) / (Math.max(...xs) - x0);
+    const pts = course.points.map(([x, y]) => [PAD + (x - x0) * k, PAD + (y - y0) * k]);
+    const height = Math.ceil((Math.max(...ys) - y0) * k + 2 * PAD);
+    const mid = (a: number[], b: number[]) => `${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2}`;
+    const d = `M${pts[0].join(' ')} ${pts.slice(1, -1).map((p, i) => `Q${p.join(' ')} ${i === pts.length - 3 ? pts[i + 2].join(' ') : mid(p, pts[i + 2])}`).join(' ')}`;
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', COURSE);
+    path.setAttribute('d', d);
     const len = path.getTotalLength();
-    return Array.from({ length: 501 }, (_, i) => path.getPointAtLength((len * i) / 500));
-  }, []);
+    return { points: Array.from({ length: STEPS + 1 }, (_, i) => path.getPointAtLength((len * i) / STEPS)), line: d, H: height };
+  }, [course]);
   const last = Math.max(...field.map((x) => x.row.time!));
   const lead = field[0]?.row.time ?? 0;
   // À l'arrêt : l'arrivée du premier, le moment où les écarts se voient
@@ -60,22 +71,32 @@ export function Replay({ race, name }: { race: Race; name: string }) {
     const color = (v: string) => css.getPropertyValue(v).trim();
     g.scale(dpr, dpr);
     g.lineJoin = 'round';
-    const course = new Path2D(COURSE);
+    const road = new Path2D(line);
     g.strokeStyle = color('--fill-2');
-    g.lineWidth = 15;
-    g.stroke(course);
-    // Ligne d'arrivée
-    const p0 = points[0];
-    g.save();
-    g.translate(p0.x, p0.y);
-    g.rotate(0.45);
-    for (let i = 0; i < 8; i++) {
-      g.fillStyle = i % 2 ? '#0b0b0c' : '#fff';
-      g.fillRect(-10 + (i % 4) * 5, i < 4 ? -3 : 1, 5, 4);
-    }
-    g.restore();
+    g.lineCap = 'round';
+    g.lineWidth = course.official ? 9 : 15;
+    g.stroke(road);
+    // Arrivée en damier ; départ en trait, quand il est ailleurs
+    const across = (p: DOMPoint, q: DOMPoint, paint: () => void) => {
+      g.save();
+      g.translate(p.x, p.y);
+      g.rotate(Math.atan2(q.y - p.y, q.x - p.x) + Math.PI / 2);
+      paint();
+      g.restore();
+    };
+    across(points[STEPS], points[STEPS - 8], () => {
+      for (let i = 0; i < 8; i++) {
+        g.fillStyle = (i + (i > 3 ? 1 : 0)) % 2 ? '#0b0b0c' : '#fff';
+        g.fillRect(-10 + (i % 4) * 5, i < 4 ? -4 : 0, 5, 4);
+      }
+    });
+    if (course.official)
+      across(points[0], points[8], () => {
+        g.fillStyle = color('--accent-fill');
+        g.fillRect(-10, -1.5, 20, 3);
+      });
     const dot = (own: number, r: number, fill: string, ring?: string) => {
-      const p = points[Math.round(doneAt(t, own) * 500)];
+      const p = points[Math.round(doneAt(t, own) * STEPS)];
       g.beginPath();
       g.arc(p.x, p.y, r, 0, 7);
       g.fillStyle = fill;
@@ -88,7 +109,7 @@ export function Replay({ race, name }: { race: Race; name: string }) {
     };
     for (const x of [...field].reverse()) if (x.row !== race.row) dot(x.row.time!, x.pos === 1 ? 6 : 4, x.pos === 1 ? '#f5b301' : color('--text-2'), x.pos === 1 ? color('--card') : undefined);
     dot(race.time!, 8, color('--accent-fill'), '#fff');
-  }, [t, theme, field, points, race]);
+  }, [t, theme, field, points, line, H, course, race]);
 
   if (field.length < 2 || race.time == null || !race.distance) return null;
   const here = Math.round(doneAt(t, race.time) * race.distance);
@@ -119,10 +140,20 @@ export function Replay({ race, name }: { race: Race; name: string }) {
       <p className="replay-key">
         <i style={{ background: 'var(--accent-fill)' }} /> {name}
         <i style={{ background: '#f5b301' }} /> Première place
-        <span>{distance(race.distance)}</span>
+        <span>{[distance(race.distance), course.official && `${/ |×/.test(course.laps) ? 'boucles' : 'boucle'} ${course.laps}`].filter(Boolean).join(' · ')}</span>
       </p>
       <p className="replay-note">
-        <Icon name="info" /> Simulation à allure régulière, d’après les temps officiels. Tracé illustratif.
+        <Icon name="info" />
+        <span>
+          Simulation à allure régulière, d’après les temps officiels.{' '}
+          {course.official ? (
+            <>
+              Parcours redessiné d’après le <a href={course.source} target="_blank" rel="noopener noreferrer">plan de l’organisateur</a>.
+            </>
+          ) : (
+            'Le plan du parcours n’est pas publié : tracé illustratif.'
+          )}
+        </span>
       </p>
     </div>
   );
