@@ -7,6 +7,10 @@ name: Résultats et site
 on:
   push:
   workflow_dispatch:
+    inputs:
+      essai:
+        description: Code d'un téléphone, pour une notification d'essai seulement (vide pour une relève normale)
+        default: ''
   schedule:
     # Week-ends de compétition : toutes les 10 minutes en journée (heures UTC)
     - cron: '4-54/10 8-17 * * 6,0'
@@ -25,7 +29,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  essai:
+    if: ${{ inputs.essai }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/prevenir.mjs essai "$CODE"
+        env:
+          CODE: ${{ inputs.essai }}
+
   site:
+    if: ${{ !inputs.essai }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:

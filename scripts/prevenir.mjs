@@ -4,6 +4,8 @@
  *
  *   node scripts/prevenir.mjs verifier   contrôle l'accès à la base, n'envoie rien
  *   node scripts/prevenir.mjs envoyer    envoie envoi.bin
+ *   node scripts/prevenir.mjs essai CODE   notification d'essai vers un seul téléphone (CODE : 8 premiers caractères du
+ *                                        md5 de son adresse de notification)
  *
  * Aucun secret : GitHub signe un jeton d'identité pour ce workflow, vérifié par la fonction sa-robot. Les journaux
  * d'Actions sont publics : jamais un nom ni un texte de message.
@@ -52,6 +54,23 @@ export async function prepare(messages) {
 
 const hash = (id) => createHash('sha256').update(id).digest('hex').slice(0, 40);
 
+/** Essai vers un seul téléphone : jamais vers toutes les familles. */
+async function trial(code) {
+  const { publicKey, privateKey, subs } = await robot('acces');
+  const target = subs.filter((s) => /^[0-9a-f]{8}$/.test(code ?? '') && createHash('md5').update(s.endpoint).digest('hex').startsWith(code));
+  if (target.length !== 1) throw new Error('aucun téléphone abonné avec ce code');
+  const [s] = target;
+  webpush.setVapidDetails('https://cronobots.github.io/SERAING-ATHLETISME/', publicKey, privateKey);
+  const payload = JSON.stringify({ title: 'Notification d’essai', body: 'Tout fonctionne : les prochains résultats arriveront ici.', url: './', tag: 'essai' });
+  try {
+    await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3600, urgency: 'high', timeout: 15_000 });
+  } catch (e) {
+    // L'erreur complète contient l'adresse du téléphone : seul le code est écrit
+    throw new Error(`envoi refusé (${e.statusCode ?? e.code ?? 'réseau'})`);
+  }
+  console.log('Notifications : essai accepté par le service du téléphone.');
+}
+
 async function send() {
   if (!existsSync(FILE)) return console.log('Notifications : rien à envoyer.');
   const { cipher, publicKey, privateKey, subs } = await robot('acces');
@@ -89,5 +108,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const { VAPID_PUBLIC_KEY } = await import('../src/lib/pushApi.ts');
     if (publicKey !== VAPID_PUBLIC_KEY) throw new Error('la clé publique de src/lib/pushApi.ts n’est pas celle de la base');
     console.log(`Notifications : accès au serveur vérifié, ${subs.length} téléphone(s) abonné(s).`);
-  } else await send();
+  } else if (process.argv[2] === 'essai') await trial(process.argv[3]);
+  else await send();
 }
