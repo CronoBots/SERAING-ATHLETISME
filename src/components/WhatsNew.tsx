@@ -2,9 +2,10 @@ import { useState } from 'react';
 import type { IconName } from './Icon';
 import { Row, SheetLayout, overlay } from './ui';
 
-const VERSION = '2026-12-29';
+const VERSION = '2026-12-30';
 const KEY = 'sa-nouveautes';
 const NEWS: { icon: IconName; title: string; text: string }[] = [
+  { icon: 'chart', title: 'Activités GPS', text: 'Ajoutez le fichier GPX de Strava ou de la montre sur la fiche de votre athlète : trace, allure, tronçons et meilleurs efforts.' },
   { icon: 'stopwatch', title: 'Revoir la course', text: 'Ouvrez une course de votre athlète et touchez lecture : tous les classés avancent d’après leur temps officiel.' },
   { icon: 'target', title: 'Objectifs', text: 'Les secondes à gagner pour la place suivante, le top 10 ou le podium.' },
   { icon: 'share', title: 'Bilan de saison', text: 'Une image à envoyer à la famille, préparée sur votre téléphone.' },
@@ -38,5 +39,5 @@ export function WhatsNewRow() {
       </SheetLayout>
     ));
   };
-  return <Row icon="sparkles" title="Nouveautés" sub="Mise à jour du 29 décembre" value={fresh ? <span className="badge new">Nouveau</span> : undefined} chevron onClick={open} />;
+  return <Row icon="sparkles" title="Nouveautés" sub="Mise à jour du 30 décembre" value={fresh ? <span className="badge new">Nouveau</span> : undefined} chevron onClick={open} />;
 }

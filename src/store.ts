@@ -4,6 +4,7 @@ import { type Coffre, normalizeKey, openCoffre, unseal } from './lib/coffre.ts';
 import { type Athlete, buildAthletes } from './lib/model.ts';
 import { demoData } from './lib/demo.ts';
 import { todayISO } from './lib/format.ts';
+import { clearActivities } from './lib/activities.ts';
 import { clearPhotos } from './lib/photo.ts';
 import { disablePush } from './lib/push.ts';
 
@@ -266,6 +267,7 @@ export function stopDemo() {
 export function forget() {
   void disablePush();
   clearPhotos();
+  clearActivities();
   for (const k of [KEY, FOLLOW, SEEN]) local.set(k, null);
   clubKey = null;
   privateKey = null;

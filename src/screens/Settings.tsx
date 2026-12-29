@@ -94,6 +94,7 @@ export function Settings() {
         <Section title="Confidentialité" footer={`${APP_NAME} · version du ${shortDate(__BUILD_TIME__.slice(0, 10))}`}>
           <div className="card pad about">
             <p>Pas de compte, pas de publicité, pas de mesure d’audience. Les noms sont publiés chiffrés et ne se lisent qu’avec le lien d’invitation du club.</p>
+            <p>Les photos et les activités GPS restent sur ce téléphone. Elles ne sont envoyées ni au club, ni à personne.</p>
             <p>Avec les notifications, l’application enregistre l’adresse de notification du téléphone, un code par athlète suivi et leurs catégories, sans nom ni e-mail. Si l’activation échoue, l’erreur du navigateur est transmise au club.</p>
             <p>
               Les résultats viennent des pages publiques d’

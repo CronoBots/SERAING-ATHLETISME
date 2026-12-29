@@ -7,6 +7,7 @@ import { Replay } from '../components/Replay';
 import { SearchField, matches } from '../components/Search';
 import { Avatar, Empty, NavBar, PlaceLabel, Row, Section, Segmented } from '../components/ui';
 import { capital, distance, gap, longDate, pace, place, plural, time } from '../lib/format';
+import { useTrackOf } from '../lib/activities';
 import { risersOf, seasonOf } from '../lib/insights';
 import { type Athlete, type Race, catCode, personId, rankingOf, tally } from '../lib/model';
 import { navigate, useRoute } from '../router';
@@ -323,9 +324,10 @@ export function RaceScreen({ comp: compId, id }: { comp: string; id: string }) {
   // Course rejouée pour l'athlète suivi, sinon pour la meilleure place du club
   const star = useMemo(() => {
     if (!event || event.relay) return null;
-    const runs = s.athletes.flatMap((a) => a.races.filter((r) => r.comp.id === compId && r.event.id === id && r.place != null).map((race) => ({ race, name: a.first, mine: s.follow.includes(a.id) })));
+    const runs = s.athletes.flatMap((a) => a.races.filter((r) => r.comp.id === compId && r.event.id === id && r.place != null).map((race) => ({ race, athlete: a, mine: s.follow.includes(a.id) })));
     return runs.sort((a, b) => Number(b.mine) - Number(a.mine) || a.race.place! - b.race.place!)[0] ?? null;
   }, [s.athletes, s.follow, event, compId, id]);
+  const track = useTrackOf(star?.athlete, star?.race.key);
   if (!info || !event) return <Missing title="Course" />;
   // Un seul classement par catégorie, identique au général : rien à choisir
   const ranks = event.ranks.filter((r) => r.rows.length && r.rows.length < event.rows.length);
@@ -353,7 +355,7 @@ export function RaceScreen({ comp: compId, id }: { comp: string; id: string }) {
         )}
         {star && (
           <Section title="Revoir la course">
-            <Replay key={star.race.key} race={star.race} name={star.name} />
+            <Replay key={star.race.key} race={star.race} name={star.athlete.first} track={track} />
           </Section>
         )}
         <SearchField value={q} onChange={setQ} label="Nom ou club" />

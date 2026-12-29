@@ -1,9 +1,11 @@
 /** Bilan de saison en image (1080 × 1350), dessiné sur le téléphone : rien n'est envoyé. */
 import { LETTERING } from '../components/lettering';
 import { RUNNER } from '../components/runner';
-import { ordinal, pace, plural } from './format';
+import { fit } from '../components/Activity';
+import { type Activity, type Sample, type Stats, dayOf, flat } from './activity';
+import { dayMonth, distance, ordinal, pace, plural, time } from './format';
 import type { Season } from './insights';
-import { type Athlete, catName } from './model';
+import { type Athlete, type Race, catName } from './model';
 
 const [W, H] = [1080, 1350];
 const DISPLAY = '"Barlow Condensed", system-ui, sans-serif';
@@ -69,6 +71,62 @@ export async function recapImage(a: Athlete, s: Season): Promise<Blob> {
   if (s.progress && s.progress.diff > 0) text(`${s.progress.diff} points de progression depuis ${s.progress.from.comp.title}`, 70, 1190, `600 34px ${TEXT}`, '#4fd277', W - 140);
   else if (s.metres && s.podiums) text(`${plural(Math.round(s.metres / 100) / 10, 'kilomètre').replace('.', ',')} en compétition`, 70, 1190, `600 34px ${TEXT}`, '#fff', W - 140);
   text('Résultats : AB Timing · results.abtiming.be', 70, 1284, `500 28px ${TEXT}`, '#a0a0a8');
+  return new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('image'))), 'image/png'));
+}
+
+/** Activité en image (1080 × 1350) : la trace, la distance, le temps et l'allure. */
+export async function activityImage(a: Athlete, act: Activity, samples: Sample[], s: Stats, race?: Race): Promise<Blob> {
+  await Promise.all([document.fonts?.load(`800 90px ${DISPLAY}`), document.fonts?.load(`600 36px ${TEXT}`)]);
+  const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const g = canvas.getContext('2d')!;
+  const text = (t: string, x: number, y: number, font: string, color = '#fff', max = W - x - 70) => {
+    g.font = font;
+    g.fillStyle = color;
+    g.fillText(t, x, y, max);
+  };
+  g.fillStyle = '#db0000';
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#0b0b0c';
+  g.save();
+  g.translate(880, 56);
+  g.scale(0.21, 0.21);
+  g.fill(new Path2D(RUNNER));
+  g.restore();
+  g.save();
+  g.translate(70, 62);
+  g.scale(0.24, 0.24);
+  g.fill(new Path2D(LETTERING));
+  g.restore();
+  text(act.name, 70, 290, `800 84px ${DISPLAY}`, '#fff', W - 140);
+  text([a.first, dayMonth(dayOf(act.start)), race && `${ordinal(race.place!, a.sex === 'W')} sur ${race.of}`].filter(Boolean).join(' · '), 70, 346, `600 38px ${TEXT}`, '#fff', W - 140);
+  // La trace, cernée de noir pour ressortir sur le rouge
+  const box = fit(flat(samples), W - 100, 640, 30);
+  g.save();
+  g.translate(50, 400 + (640 - box.height) / 2);
+  g.lineJoin = g.lineCap = 'round';
+  for (const [w, c] of [[24, '#0b0b0c'], [11, '#fff']] as const) {
+    g.beginPath();
+    for (const [x, y] of box.points) g.lineTo(x, y);
+    g.lineWidth = w;
+    g.strokeStyle = c;
+    g.stroke();
+  }
+  g.restore();
+  g.fillStyle = '#0b0b0c';
+  g.fillRect(0, 1080, W, H - 1080);
+  const p = Math.round(s.pace);
+  (
+    [
+      ['Distance', distance(Math.round(s.distance / 10) * 10)],
+      ['Temps', time(race?.time ?? Math.round(s.moving))],
+      ['Allure', `${Math.floor(p / 60)}:${String(p % 60).padStart(2, '0')}/km`],
+    ] as const
+  ).forEach(([l, v], i) => {
+    const x = 70 + i * 325;
+    text(l, x, 1154, `500 32px ${TEXT}`, '#c9c9cf', 290);
+    text(v, x, 1240, `800 82px ${DISPLAY}`, '#fff', 295);
+  });
+  text(race ? 'Trace GPS · temps officiel AB Timing' : 'Trace GPS', 70, 1310, `500 26px ${TEXT}`, '#a0a0a8');
   return new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('image'))), 'image/png'));
 }
 

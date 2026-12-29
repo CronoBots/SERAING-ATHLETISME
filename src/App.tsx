@@ -10,6 +10,7 @@ import { smooth } from './lib/motion';
 import { syncThemeColor } from './lib/theme';
 import { navigate, useRoute } from './router';
 import { Agenda } from './screens/Agenda';
+import { ActivityScreen } from './screens/Activity';
 import { AthleteScreen, AthleteTab } from './screens/Athlete';
 import { AthletesScreen, ClubScreen, RecordsScreen } from './screens/Club';
 import { Home } from './screens/Home';
@@ -48,6 +49,8 @@ function Screen({ path }: { path: string[] }) {
       return <RaceScreen key={c} comp={b} id={c} />;
     case 'athlete':
       return b ? <AthleteScreen key={b} id={b} /> : <AthleteTab />;
+    case 'activite':
+      return <ActivityScreen key={c} athlete={b} id={c} />;
     case 'athletes':
       return <AthletesScreen />;
     case 'club':

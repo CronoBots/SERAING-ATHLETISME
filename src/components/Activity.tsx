@@ -1,0 +1,299 @@
+import { type PointerEvent, useId, useMemo, useRef, useState } from 'react';
+import { addActivity, useActivities } from '../lib/activities';
+import { type Activity, type Curve, type Sample, along, at, dayOf, flat, matchRace, parseTrack, statsOf } from '../lib/activity';
+import { type Pt, evenly } from '../lib/courses';
+import { capital, dayMonth, distance, fromISO, time } from '../lib/format';
+import type { Athlete } from '../lib/model';
+import { navigate } from '../router';
+import { getState } from '../store';
+import { Icon } from './Icon';
+import { Section, SheetLayout, overlay } from './ui';
+
+/** Allure sans l'unité : 3:47. */
+export const paceText = (s: number) => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+
+/** Met une trace dans un cadre de `w` de large et au plus `h` de haut. */
+export function fit(pts: Pt[], w: number, h: number, pad: number) {
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const k = Math.min((w - 2 * pad) / Math.max(x1 - x0, 1e-6), (h - 2 * pad) / Math.max(y1 - y0, 1e-6));
+  const height = Math.max(h * 0.45, (y1 - y0) * k + 2 * pad);
+  const [dx, dy] = [(w - (x1 - x0) * k) / 2, (height - (y1 - y0) * k) / 2];
+  return { height, points: pts.map(([x, y]): Pt => [dx + (x - x0) * k, dy + (y - y0) * k]) };
+}
+
+/** Tracé miniature pour les listes. */
+function MiniTrace({ samples }: { samples: Sample[] }) {
+  const { points, height } = useMemo(() => fit(evenly(flat(samples), 120), 64, 56, 6), [samples]);
+  return (
+    <svg className="mini-trace" viewBox={`0 0 64 ${height}`} aria-hidden="true">
+      <polyline points={points.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')} />
+    </svg>
+  );
+}
+
+const TONES = 5;
+/** Trace GPS colorée selon l'allure ; `cursor` : distance montrée par un point. */
+export function TraceMap({ samples, curve, cursor }: { samples: Sample[]; curve: Curve; cursor: number | null }) {
+  const [W, MAX] = [345, 300];
+  const { points, height, tones } = useMemo(() => {
+    const d = along(samples);
+    const box = fit(flat(samples), W, MAX, 20);
+    const xs = box.points.map((p) => p[0]);
+    const ys = box.points.map((p) => p[1]);
+    const points = curve.d.map((m): Pt => [at(d, xs, m), at(d, ys, m)]);
+    // Même nombre de points par couleur : les tons montrent les parties rapides et lentes de cette course-ci
+    const order = [...curve.pace].sort((a, b) => b - a);
+    const tones = curve.pace.map((p) => Math.min(TONES - 1, Math.floor((order.indexOf(p) / order.length) * TONES)));
+    return { points, height: box.height, tones };
+  }, [samples, curve]);
+  const runs: { tone: number; pts: Pt[] }[] = [];
+  points.forEach((p, i) => {
+    const last = runs[runs.length - 1];
+    if (last?.tone === tones[i]) last.pts.push(p);
+    else {
+      if (last) last.pts.push(p);
+      runs.push({ tone: tones[i], pts: [p] });
+    }
+  });
+  const spot = cursor == null ? null : [at(curve.d, points.map((p) => p[0]), cursor), at(curve.d, points.map((p) => p[1]), cursor)];
+  const line = (pts: Pt[]) => pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
+  const [a, b] = [points[0], points[points.length - 1]];
+  return (
+    <div className="trace">
+      <svg viewBox={`0 0 ${W} ${height.toFixed(0)}`} role="img" aria-label="Trace GPS, le nord en haut, plus foncée là où l’allure est plus rapide">
+        <polyline className="trace-under" points={line(points)} />
+        {runs.map((r, i) => (
+          <polyline key={i} className={`tone-${r.tone}`} points={line(r.pts)} />
+        ))}
+        <circle className="trace-start" cx={a[0]} cy={a[1]} r="6" />
+        <g transform={`translate(${b[0] - 6} ${b[1] - 6})`} className="trace-end">
+          <rect width="12" height="12" rx="2" />
+          <path d="M0 0h4v4H0zM8 0h4v4H8zM4 4h4v4H4zM0 8h4v4H0zM8 8h4v4H8z" />
+        </g>
+        {spot && <circle className="trace-spot" cx={spot[0]} cy={spot[1]} r="8" />}
+      </svg>
+      <p className="trace-key" aria-hidden="true">
+        Plus lent
+        {Array.from({ length: TONES }, (_, i) => (
+          <i key={i} className={`tone-${i}`} />
+        ))}
+        Plus rapide
+      </p>
+    </div>
+  );
+}
+
+const CW = 340;
+const CH = 118;
+/** Courbe à parcourir du doigt ou au clavier. */
+export function Graph({ label, unit, d, values, show, invert, cursor, onCursor, tone }: { label: string; unit: string; d: number[]; values: number[]; show: (v: number) => string; invert?: boolean; cursor: number | null; onCursor: (m: number | null) => void; tone: 'red' | 'blue' | 'green' }) {
+  const id = useId();
+  const total = d[d.length - 1];
+  // Les 2 % extrêmes ne fixent pas l'échelle : un départ arrêté écraserait toute la courbe
+  const sorted = [...values].sort((a, b) => a - b);
+  let [lo, hi] = [sorted[Math.floor(values.length * 0.02)], sorted[Math.ceil(values.length * 0.98) - 1]];
+  const least = invert ? 30 : 10;
+  if (hi - lo < least) [lo, hi] = [(lo + hi - least) / 2, (lo + hi + least) / 2];
+  const x = (m: number) => (m / total) * CW;
+  const y = (v: number) => {
+    const f = Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
+    return 8 + (invert ? f : 1 - f) * (CH - 16);
+  };
+  const line = values.map((v, i) => `${x(d[i]).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const now = cursor == null ? null : at(d, values, cursor);
+  const move = (e: PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    onCursor(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * total);
+  };
+  return (
+    <div className={`card graph graph-${tone}`}>
+      <div className="graph-head">
+        <h3 id={id}>{label}</h3>
+        <span>
+          {now == null ? (
+            <small>Glissez sur la courbe</small>
+          ) : (
+            <>
+              <b>{show(now)}</b> {unit} <small>à {distance(Math.round(cursor!))}</small>
+            </>
+          )}
+        </span>
+      </div>
+      <svg
+        viewBox={`0 0 ${CW} ${CH}`}
+        role="slider"
+        tabIndex={0}
+        aria-labelledby={id}
+        aria-valuemin={0}
+        aria-valuemax={Math.round(total)}
+        aria-valuenow={Math.round(cursor ?? 0)}
+        aria-valuetext={now == null ? 'Aucun point choisi' : `${show(now)} ${unit} à ${distance(Math.round(cursor!))}`}
+        onPointerDown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), move(e))}
+        onPointerMove={(e) => (e.pointerType === 'mouse' || e.buttons) && move(e)}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && onCursor(null)}
+        onKeyDown={(e) => {
+          const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+          if (!step) return;
+          e.preventDefault();
+          onCursor(Math.min(total, Math.max(0, (cursor ?? 0) + (step * total) / 40)));
+        }}
+      >
+        {[0.25, 0.5, 0.75].map((f) => (
+          <line key={f} className="grid" x1="0" x2={CW} y1={8 + f * (CH - 16)} y2={8 + f * (CH - 16)} />
+        ))}
+        <polygon points={`0,${CH} ${line} ${CW},${CH}`} />
+        <polyline points={line} />
+        {cursor != null && now != null && (
+          <>
+            <line className="graph-cursor" x1={x(cursor)} x2={x(cursor)} y1="0" y2={CH} />
+            <circle cx={x(cursor)} cy={y(now)} r="5" />
+          </>
+        )}
+      </svg>
+      <p className="graph-axis" aria-hidden="true">
+        <span>0</span>
+        <span>{distance(Math.round(total / 2))}</span>
+        <span>{distance(Math.round(total))}</span>
+      </p>
+    </div>
+  );
+}
+
+/** Une activité dans une liste, façon carnet d'entraînement. */
+function ActivityCard({ activity, athlete }: { activity: Activity; athlete: Athlete }) {
+  const { s, samples } = useMemo(() => {
+    const m = matchRace(activity, athlete.races);
+    const samples = m?.samples ?? activity.samples;
+    return { samples, s: statsOf(samples) };
+  }, [activity, athlete]);
+  return (
+    <button type="button" className="card act-card" onClick={() => navigate(`/activite/${athlete.id}/${activity.id}`)}>
+      <span className="act-top">
+        <MiniTrace samples={samples} />
+        <span className="row-body">
+          <span className="tl-title">{activity.name}</span>
+          <span className="row-sub">{dayMonth(dayOf(activity.start))}</span>
+        </span>
+        <Icon name="chevronRight" className="chev" />
+      </span>
+      <span className="act-facts">
+        <span>
+          <small>Distance</small>
+          <b>{distance(Math.round(s.distance / 10) * 10)}</b>
+        </span>
+        <span>
+          <small>Temps</small>
+          <b>{time(Math.round(s.seconds)).replace(/[.,]0$/, '')}</b>
+        </span>
+        <span>
+          <small>Allure</small>
+          <b>
+            {paceText(s.pace)}
+            <em> /km</em>
+          </b>
+        </span>
+      </span>
+    </button>
+  );
+}
+
+async function importFile(athlete: Athlete, file: File, close: () => void) {
+  try {
+    if (file.size > 40e6) throw new Error('Ce fichier est trop lourd.');
+    const { start, samples } = parseTrack(await file.text());
+    const race = matchRace({ start, samples }, athlete.races)?.race;
+    const h = new Date(start).getHours();
+    const id = Date.parse(start).toString(36);
+    const name = race?.comp.title ?? `Course ${h < 12 ? 'du matin' : h < 18 ? 'de l’après-midi' : 'du soir'}`;
+    try {
+      addActivity({ id, athlete: athlete.id, start, samples, name });
+    } catch {
+      throw new Error('La mémoire de l’application est pleine : supprimez une ancienne activité.');
+    }
+    close();
+    overlay.toast(race ? `Reliée au résultat officiel : ${race.comp.title}` : 'Activité ajoutée', '👟');
+    navigate(`/activite/${athlete.id}/${id}`);
+  } catch (e) {
+    overlay.toast((e as Error).message, '⚠️');
+  }
+}
+
+function ImportSheet({ athlete, close }: { athlete: Athlete; close: () => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <SheetLayout title="Ajouter une activité" onCancel={close}>
+      <p className="sheet-lead">
+        Choisissez le fichier <b>GPX</b> ou <b>TCX</b> de la course enregistrée par la montre ou le téléphone de {athlete.first}.
+      </p>
+      <button type="button" className="btn wide" onClick={() => input.current?.click()}>
+        <Icon name="download" /> Choisir le fichier
+      </button>
+      {/* Pas de filtre « accept » : l'iPhone grise les fichiers GPX quand il y en a un */}
+      <input
+        ref={input}
+        type="file"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) void importFile(athlete, f, close);
+        }}
+      />
+      <h3 className="sheet-h">Depuis Strava</h3>
+      <ol className="steps">
+        <li>Ouvrez strava.com dans le navigateur (l’application Strava ne propose pas l’export) et connectez-vous au compte qui a enregistré la course.</li>
+        <li>Ouvrez l’activité, touchez le menu « … », puis « Exporter le GPX ».</li>
+        <li>Revenez ici et choisissez le fichier, rangé dans Téléchargements.</li>
+      </ol>
+      <p className="kit-note">La trace reste sur ce téléphone : elle n’est envoyée ni au club, ni à personne.</p>
+    </SheetLayout>
+  );
+}
+
+export function openImport(athlete: Athlete) {
+  if (getState().demo) return overlay.toast('Quittez la démo pour ajouter une vraie activité', '👋');
+  overlay.sheet((close) => <ImportSheet athlete={athlete} close={close} />);
+}
+
+export function Activities({ athlete }: { athlete: Athlete }) {
+  const list = useActivities(athlete);
+  const [all, setAll] = useState(false);
+  return (
+    <Section
+      title="Activités GPS"
+      action={
+        list.length ? (
+          <button type="button" className="section-link with-icon" onClick={() => openImport(athlete)}>
+            <Icon name="plus" /> Ajouter
+          </button>
+        ) : undefined
+      }
+    >
+      {list.length ? (
+        <div className="stack tight">
+          {(all ? list : list.slice(0, 3)).map((a) => (
+            <ActivityCard key={a.id} activity={a} athlete={athlete} />
+          ))}
+          {!all && list.length > 3 && (
+            <button type="button" className="btn secondary wide" onClick={() => setAll(true)}>
+              Voir les {list.length} activités
+            </button>
+          )}
+        </div>
+      ) : (
+        <button type="button" className="card act-empty" onClick={() => openImport(athlete)}>
+          <Icon name="stopwatch" />
+          <span className="row-body">
+            <b>Ajouter une course Strava ou de la montre</b>
+            <span>Trace, allure, temps par tronçon et meilleurs efforts, à partir du fichier GPX.</span>
+          </span>
+          <Icon name="chevronRight" className="chev" />
+        </button>
+      )}
+    </Section>
+  );
+}
+
+export const longDay = (iso: string) => capital(fromISO(dayOf(iso)).toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));

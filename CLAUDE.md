@@ -20,6 +20,7 @@ PWA React + TypeScript + Vite, sans serveur ni compte. Textes, commentaires, com
 - `src/lib/insights.ts` : progression, objectifs, bilan de saison, podiums (testé). Un recul d'un enfant ne s'affiche jamais en négatif. `src/components/Replay.tsx` : course rejouée à allure régulière, toujours annoncée comme une simulation.
 - `src/lib/courses.ts` : parcours officiels redessinés d'après les plans des organisateurs (Seraing et Spa 2026). Un nouveau plan se recopie point par point et s'ajoute à `PLANS` ; le test vérifie l'échelle.
 - `src/lib/photo.ts` : photo d'un athlète, gardée sur le téléphone, jamais envoyée.
+- `src/lib/activity.ts` (lecture GPX/TCX et calculs, testé), `src/lib/activities.ts` (mémoire du téléphone) : traces GPS d'enfants, jamais envoyées, jamais dans le dépôt ; pas de fond de carte en ligne, qui révélerait le lieu.
 - `src/store.ts` : état, lecture et déchiffrement. `src/screens/` : écrans. `src/styles/global.css` : tout le style.
 - `public/data/club.json` : calendrier, horaires, contacts, tenus à la main avec leurs sources.
 - Notifications : `src/lib/messages.ts` (textes et destinataires, testé), `src/lib/push.ts` (téléphone), `scripts/prevenir.mjs` (envoi), `supabase/` (base partagée avec d'autres applications : ne toucher qu'aux objets `sa_`).

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { type Sample, along, at, flat } from '../lib/activity';
 import { type Pt, courseOf, evenly, rounded } from '../lib/courses';
 import { distance, ordinal, time } from '../lib/format';
 import { doneAt, fieldOf } from '../lib/insights';
 import type { Race } from '../lib/model';
 import { reducedMotion } from '../lib/motion';
 import { useTheme } from '../lib/theme';
+import { fit } from './Activity';
 import { Icon } from './Icon';
 
 const W = 345;
@@ -14,22 +16,34 @@ const STEPS = 1500;
 
 /**
  * « Revoir la course » : chacun avance à l'allure régulière qui donne son temps officiel. L'ordre et les écarts à
- * l'arrivée sont justes ; ce qui s'est passé en chemin n'est pas publié, et l'écran le dit.
+ * l'arrivée sont justes ; ce qui s'est passé en chemin n'est pas publié, et l'écran le dit. Avec une trace GPS (`track`),
+ * le parcours et l'allure de l'athlète sont les vrais.
  */
-export function Replay({ race, name }: { race: Race; name: string }) {
+export function Replay({ race, name, track }: { race: Race; name: string; track?: Sample[] | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const theme = useTheme();
   const field = useMemo(() => fieldOf(race).filter((x) => x.row.time != null), [race]);
   const course = useMemo(() => courseOf(race.comp.id, race.distance), [race]);
   // Le plan mis à la largeur de la carte, puis un point tous les 1/1500 du parcours
   const { points, line, H } = useMemo(() => {
+    if (track) {
+      const box = fit(flat(track), W, 280, PAD + 4);
+      return { points: evenly(box.points, STEPS), line: box.points, H: Math.ceil(box.height) };
+    }
     const xs = course.points.map((p) => p[0]);
     const ys = course.points.map((p) => p[1]);
     const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
     const k = (W - 2 * PAD) / (Math.max(...xs) - x0);
     const line = rounded(course.points.map(([x, y]) => [PAD + (x - x0) * k, PAD + (y - y0) * k]));
     return { points: evenly(line, STEPS), line, H: Math.ceil((Math.max(...ys) - y0) * k + 2 * PAD) };
-  }, [course]);
+  }, [course, track]);
+  /** Part du parcours faite par l'athlète à l'instant `t`. */
+  const own = useMemo(() => {
+    if (!track) return (t: number) => doneAt(t, race.time ?? 1);
+    const d = along(track);
+    const ts = track.map((x) => x[0]);
+    return (t: number) => at(ts, d, t) / d[d.length - 1];
+  }, [track, race]);
   const last = Math.max(...field.map((x) => x.row.time!));
   const lead = field[0]?.row.time ?? 0;
   // À l'arrêt : l'arrivée du premier, le moment où les écarts se voient
@@ -69,7 +83,7 @@ export function Replay({ race, name }: { race: Race; name: string }) {
     for (const [x, y] of line) road.lineTo(x, y);
     g.strokeStyle = color('--fill-2');
     g.lineCap = 'round';
-    g.lineWidth = course.official ? 9 : 15;
+    g.lineWidth = track || course.official ? 9 : 15;
     g.stroke(road);
     // Arrivée en damier ; départ en trait, quand il est ailleurs
     const across = ([x, y]: Pt, q: Pt, paint: () => void) => {
@@ -85,13 +99,13 @@ export function Replay({ race, name }: { race: Race; name: string }) {
         g.fillRect(-10 + (i % 4) * 5, i < 4 ? -4 : 0, 5, 4);
       }
     });
-    if (course.official)
+    if (track || course.official)
       across(points[0], points[8], () => {
         g.fillStyle = color('--accent-fill');
         g.fillRect(-10, -1.5, 20, 3);
       });
-    const dot = (own: number, r: number, fill: string, ring?: string) => {
-      const [x, y] = points[Math.round(doneAt(t, own) * STEPS)];
+    const dot = (part: number, r: number, fill: string, ring?: string) => {
+      const [x, y] = points[Math.round(part * STEPS)];
       g.beginPath();
       g.arc(x, y, r, 0, 7);
       g.fillStyle = fill;
@@ -102,14 +116,14 @@ export function Replay({ race, name }: { race: Race; name: string }) {
         g.stroke();
       }
     };
-    for (const x of [...field].reverse()) if (x.row !== race.row) dot(x.row.time!, x.pos === 1 ? 6 : 4, x.pos === 1 ? '#f5b301' : color('--text-2'), x.pos === 1 ? color('--card') : undefined);
-    dot(race.time!, 8, color('--accent-fill'), '#fff');
-  }, [t, theme, field, points, line, H, course, race]);
+    for (const x of [...field].reverse()) if (x.row !== race.row) dot(doneAt(t, x.row.time!), x.pos === 1 ? 6 : 4, x.pos === 1 ? '#f5b301' : color('--text-2'), x.pos === 1 ? color('--card') : undefined);
+    dot(own(t), 8, color('--accent-fill'), '#fff');
+  }, [t, theme, field, points, line, H, course, race, track, own]);
 
   if (field.length < 2 || race.time == null || !race.distance) return null;
-  const here = Math.round(doneAt(t, race.time) * race.distance);
+  const here = Math.round(own(t) * race.distance);
   const front = Math.round(doneAt(t, lead) * race.distance);
-  const status = t >= race.time ? `${name} est à l’arrivée : ${ordinal(race.place!)} en ${time(race.time)}` : here === front ? `${name} court en tête` : `${name} est à ${front - here}\u00a0m de la tête`;
+  const status = t >= race.time ? `${name} est à l’arrivée : ${ordinal(race.place!)} en ${time(race.time)}` : here >= front ? `${name} court en tête` : `${name} est à ${front - here}\u00a0m de la tête`;
   const play = () => {
     if (on) return setOn(false);
     if (reducedMotion()) return setT((x) => (x >= last ? lead : last));
@@ -140,8 +154,8 @@ export function Replay({ race, name }: { race: Race; name: string }) {
       <p className="replay-note">
         <Icon name="info" />
         <span>
-          Simulation à allure régulière, d’après les temps officiels.{' '}
-          {course.official ? (
+          {track ? `Parcours et allure de ${name} d’après sa trace GPS. Les autres avancent à allure régulière, d’après leur temps officiel.` : 'Simulation à allure régulière, d’après les temps officiels. '}
+          {track ? null : course.official ? (
             <>
               Parcours redessiné d’après le <a href={course.source} target="_blank" rel="noopener noreferrer">plan de l’organisateur</a>.
             </>

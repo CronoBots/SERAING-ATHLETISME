@@ -3,12 +3,14 @@ import { AthleteChips, FollowButton, HeadActions, selectedAthlete } from '../com
 import { useWide } from '../components/Desk';
 import { Icon } from '../components/Icon';
 import { ProgressChart } from '../components/ProgressChart';
+import { Activities } from '../components/Activity';
 import { Replay } from '../components/Replay';
 import { Avatar, Empty, NavBar, Runner, Section, overlay } from '../components/ui';
 import { CLUB } from '../club';
 import { dayMonth, distance, gap, ordinal, pace, plural } from '../lib/format';
 import { goalsOf, seasonOf, seasonRecap, soloOf } from '../lib/insights';
 import { type Athlete, catName, rivalsOf } from '../lib/model';
+import { useTrackOf } from '../lib/activities';
 import { removePhoto, setPhoto, usePhoto } from '../lib/photo';
 import { navigate } from '../router';
 import { useStore } from '../store';
@@ -145,6 +147,7 @@ export function AthleteFile({ athlete }: { athlete: Athlete }) {
   const solo = soloOf(athlete);
   const s = useMemo(() => seasonRecap(athlete), [athlete]);
   const last = solo[0];
+  const track = useTrackOf(athlete, last?.key);
   const goals = last ? goalsOf(last) : [];
   const rounds = (index?.comps ?? []).filter((c) => /^challenge/i.test(c.series) && c.results && seasonOf(c.date) === s.name);
   const done = rounds.filter((c) => athlete.races.some((r) => r.comp.id === c.id)).length;
@@ -265,9 +268,10 @@ export function AthleteFile({ athlete }: { athlete: Athlete }) {
   );
   const meets = (
     <>
+      <Activities athlete={athlete} />
       {last?.distance && last.time != null && (
         <Section title="Revoir la course" caption={`${last.comp.title} · ${last.event.title}`}>
-          <Replay race={last} name={athlete.first} />
+          <Replay race={last} name={athlete.first} track={track} />
         </Section>
       )}
       <Section title="Résultats">
