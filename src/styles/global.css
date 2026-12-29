@@ -239,6 +239,16 @@ p,
   html body {
     background: transparent;
   }
+  /* Fenêtre ouverte : la zone de l'heure s'assombrit comme la page, et revient dès la fermeture */
+  html:has(.sheet-backdrop:not(.closing)) {
+    background-color: color-mix(in srgb, var(--bg-solid) 58%, #000);
+  }
+  html:not(.past-head):has(.page-head):has(.sheet-backdrop:not(.closing)) {
+    background-color: color-mix(in srgb, var(--brand) 58%, #000);
+  }
+  html:not(.past-head):has(.demo-bar):has(.sheet-backdrop:not(.closing)) {
+    background-color: color-mix(in srgb, var(--ink) 58%, #000);
+  }
   /* Second rempart : la page elle-même est opaque */
   #root {
     min-height: 100vh;
@@ -3301,7 +3311,8 @@ polyline[class^='tone-'] {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(0, 0, 0, 0.42);
+  /* Peint en image : avec une couleur, l'iPhone la prend pour la zone de l'heure et la garde après la fermeture */
+  background: linear-gradient(rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.42));
   animation: fade-in 0.25s ease;
 }
 
