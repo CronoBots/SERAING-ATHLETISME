@@ -101,14 +101,29 @@ export function raceWindow(s: Sample[], official: number, distance: number): Sam
     const run = at(ts, d, from + span) - at(ts, d, from);
     if (run > best.d + 0.01) best = { from, d: run };
   }
+  // Le temps officiel ne couvre pas la distance alors que l'enregistrement la contient (chrono parti en retard, par exemple) :
+  // on garde le passage le plus court qui fait la distance, plutôt que de couper le départ ou l'arrivée.
+  let length = span;
+  if (best.d < distance * 0.95 && d[d.length - 1] > distance * 0.97) {
+    const goal = Math.min(distance, d[d.length - 1]);
+    let short = { from: 0, length: Infinity };
+    for (let i = 0; i < d.length && d[i] + goal <= d[d.length - 1] + 1e-6; i++) {
+      const l = at(d, ts, d[i] + goal) - ts[i];
+      if (l < short.length) short = { from: ts[i], length: l };
+    }
+    if (short.length < official * 1.15) {
+      best = { from: short.from, d: goal };
+      length = short.length;
+    }
+  }
   if (best.d < distance * 0.75 || best.d > distance * 1.3) return null;
   const cut = (t: number): Sample => {
     const col = (k: 1 | 2) => at(ts, s.map((x) => x[k]), t);
     const near = s[ts.findIndex((x) => x >= t - 1e-6)] ?? s[s.length - 1];
     return [t, col(1), col(2), near[3], near[4]];
   };
-  const inside = s.filter((x) => x[0] > best.from + 0.01 && x[0] < best.from + span - 0.01);
-  return [cut(best.from), ...inside, cut(best.from + span)].map(([t, ...x]) => [t - best.from, ...x] as Sample);
+  const inside = s.filter((x) => x[0] > best.from + 0.01 && x[0] < best.from + length - 0.01);
+  return [cut(best.from), ...inside, cut(best.from + length)].map(([t, ...x]) => [t - best.from, ...x] as Sample);
 }
 
 export interface Split {
@@ -254,12 +269,12 @@ export const dayOf = (iso: string) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-/** La course officielle du même jour qui correspond à l'enregistrement. */
-export function matchRace(a: Pick<Activity, 'start' | 'samples'>, races: Race[]): { race: Race; samples: Sample[] } | null {
+/** La course officielle du même jour qui correspond à l'enregistrement ; `exact` : la montre et le chrono officiel sont d'accord. */
+export function matchRace(a: Pick<Activity, 'start' | 'samples'>, races: Race[]): { race: Race; samples: Sample[]; exact: boolean } | null {
   for (const race of races) {
     if (race.relay || race.time == null || !race.distance || race.comp.date !== dayOf(a.start)) continue;
     const samples = raceWindow(a.samples, race.time, race.distance);
-    if (samples) return { race, samples };
+    if (samples) return { race, samples, exact: samples[samples.length - 1][0] < race.time * 1.02 };
   }
   return null;
 }

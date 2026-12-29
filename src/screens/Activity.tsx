@@ -57,7 +57,7 @@ function Detail({ activity, athlete }: { activity: Activity; athlete: Athlete })
   };
   const facts: [string, string, string?][] = [
     ['Distance GPS', distance(Math.round(s.distance / 10) * 10)],
-    [race ? 'Temps officiel' : 'Temps', race ? time(race.time) : clock(s.moving)],
+    match?.exact ? ['Temps officiel', time(match.race.time)] : [race ? 'Temps de la montre' : 'Temps', clock(race ? s.seconds : s.moving)],
     ['Allure moyenne', paceText(s.pace), '/km'],
   ];
   if (s.climb != null) facts.push(['Montée', `${s.climb}`, 'm']);
@@ -89,7 +89,11 @@ function Detail({ activity, athlete }: { activity: Activity; athlete: Athlete })
         <Icon name="share" /> Partager l’activité
       </button>
       {race && (
-        <Section title="Résultat officiel" footer="L’enregistrement a été calé sur le temps officiel : l’échauffement et le retour au calme sont retirés.">
+        <Section title="Résultat officiel" footer={
+            match!.exact
+              ? 'L’enregistrement a été calé sur le temps officiel : l’échauffement et le retour au calme sont retirés.'
+              : `La montre compte ${clock(s.seconds)} pour la distance de la course, le chrono officiel ${time(race.time)}. Seul le temps officiel fait foi ; les allures de cette page viennent de la montre.`
+          }>
           <div className="list">
             <Row icon="trophy" title={`${ordinal(race.place!, athlete.sex === 'W')} sur ${race.of}`} sub={`${race.event.title} · ${distance(race.distance!)}`} value={time(race.time)} chevron onClick={() => navigate(`/course/${race.comp.id}/${race.event.id}`)} />
           </div>

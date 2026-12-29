@@ -2,7 +2,7 @@ import { type PointerEvent, useId, useMemo, useRef, useState } from 'react';
 import { addActivity, useActivities } from '../lib/activities';
 import { type Activity, type Curve, type Sample, along, at, dayOf, flat, matchRace, parseTrack, statsOf } from '../lib/activity';
 import { type Pt, evenly } from '../lib/courses';
-import { capital, dayMonth, distance, fromISO, time } from '../lib/format';
+import { plural, capital, dayMonth, distance, fromISO, time } from '../lib/format';
 import type { Athlete } from '../lib/model';
 import { navigate } from '../router';
 import { getState } from '../store';
@@ -199,25 +199,31 @@ function ActivityCard({ activity, athlete }: { activity: Activity; athlete: Athl
   );
 }
 
-async function importFile(athlete: Athlete, file: File, close: () => void) {
-  try {
-    if (file.size > 40e6) throw new Error('Ce fichier est trop lourd.');
-    const { start, samples } = parseTrack(await file.text());
-    const race = matchRace({ start, samples }, athlete.races)?.race;
-    const h = new Date(start).getHours();
-    const id = Date.parse(start).toString(36);
-    const name = race?.comp.title ?? `Course ${h < 12 ? 'du matin' : h < 18 ? 'de l’après-midi' : 'du soir'}`;
+async function importFiles(athlete: Athlete, files: File[], close: () => void) {
+  const added: { id: string; title?: string }[] = [];
+  let error = '';
+  for (const file of files)
     try {
-      addActivity({ id, athlete: athlete.id, start, samples, name });
-    } catch {
-      throw new Error('La mémoire de l’application est pleine : supprimez une ancienne activité.');
+      if (file.size > 40e6) throw new Error('Ce fichier est trop lourd.');
+      const { start, samples } = parseTrack(await file.text());
+      const race = matchRace({ start, samples }, athlete.races)?.race;
+      const h = new Date(start).getHours();
+      const id = Date.parse(start).toString(36);
+      const name = race?.comp.title ?? `Course ${h < 12 ? 'du matin' : h < 18 ? 'de l’après-midi' : 'du soir'}`;
+      try {
+        addActivity({ id, athlete: athlete.id, start, samples, name });
+      } catch {
+        throw new Error('La mémoire de l’application est pleine : supprimez une ancienne activité.');
+      }
+      if (!added.some((x) => x.id === id)) added.push({ id, title: race?.comp.title });
+    } catch (e) {
+      error = (e as Error).message;
     }
-    close();
-    overlay.toast(race ? `Reliée au résultat officiel : ${race.comp.title}` : 'Activité ajoutée', '👟');
-    navigate(`/activite/${athlete.id}/${id}`);
-  } catch (e) {
-    overlay.toast((e as Error).message, '⚠️');
-  }
+  if (added.length) close();
+  if (error) overlay.toast(added.length ? `${plural(added.length, 'activité ajoutée', 'activités ajoutées')}. Un fichier refusé : ${error}` : error, '⚠️');
+  else if (added.length > 1) overlay.toast(`${plural(added.length, 'activité')} ajoutées, dont ${added.filter((x) => x.title).length} reliées à un résultat officiel`, '👟');
+  else overlay.toast(added[0].title ? `Reliée au résultat officiel : ${added[0].title}` : 'Activité ajoutée', '👟');
+  if (added.length === 1) navigate(`/activite/${athlete.id}/${added[0].id}`);
 }
 
 function ImportSheet({ athlete, close }: { athlete: Athlete; close: () => void }) {
@@ -228,17 +234,18 @@ function ImportSheet({ athlete, close }: { athlete: Athlete; close: () => void }
         Choisissez le fichier <b>GPX</b> ou <b>TCX</b> de la course enregistrée par la montre ou le téléphone de {athlete.first}.
       </p>
       <button type="button" className="btn wide" onClick={() => input.current?.click()}>
-        <Icon name="download" /> Choisir le fichier
+        <Icon name="download" /> Choisir un ou plusieurs fichiers
       </button>
       {/* Pas de filtre « accept » : l'iPhone grise les fichiers GPX quand il y en a un */}
       <input
         ref={input}
         type="file"
+        multiple
         hidden
         onChange={(e) => {
-          const f = e.target.files?.[0];
+          const files = [...(e.target.files ?? [])];
           e.target.value = '';
-          if (f) void importFile(athlete, f, close);
+          if (files.length) void importFiles(athlete, files, close);
         }}
       />
       <h3 className="sheet-h">Depuis Strava</h3>

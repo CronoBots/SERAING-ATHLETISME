@@ -147,7 +147,7 @@ export const activityImage = (a: Athlete, act: Activity, samples: Sample[], s: S
     cells: [
       ['Distance', distance(Math.round(s.distance / 10) * 10)],
       ['Temps', time(race?.time ?? Math.round(s.moving))],
-      ['Allure', pace(s.pace, 1000)],
+      ['Allure', race?.distance && s.seconds > race.time! * 1.02 ? pace(race.time!, race.distance) : pace(s.pace, 1000)],
     ],
     source: race ? 'Trace GPS · temps officiel AB Timing' : 'Trace GPS',
   });

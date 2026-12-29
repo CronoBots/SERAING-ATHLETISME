@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLANS, courseOf, evenly, lengthOf, rounded } from '../src/lib/courses.ts';
 
-const [seraing, waco, spa] = Object.keys(PLANS);
+const [seraing, waco, fagnes, spa] = Object.keys(PLANS);
 
 describe('Parcours officiels', () => {
   it('écrit les boucles comme l’organisateur', () => {
@@ -19,6 +19,7 @@ describe('Parcours officiels', () => {
 
   it('signale un parcours relevé par GPS', () => {
     expect(courseOf(waco, 1740)).toMatchObject({ official: true, gps: true });
+    expect(courseOf(fagnes, 1500)).toMatchObject({ official: true, gps: true });
     expect(courseOf(waco, 1130).official).toBe(false);
   });
 

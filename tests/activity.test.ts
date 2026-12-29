@@ -70,6 +70,13 @@ describe('Statistiques', () => {
     expect(raceWindow(rec, 340, 3000)).toBeNull();
     expect(raceWindow(rec, 900, 3000)).toBeNull();
   });
+  it('garde le départ quand le chrono officiel est plus court que la course', () => {
+    const rec = run(450, (t) => (t <= 430 ? 3.49 : 1));
+    const w = raceWindow(rec, 400, 1500)!;
+    expect(w[w.length - 1][0]).toBeCloseTo(430, -1);
+    expect(along(w)[w.length - 1]).toBeCloseTo(1500, -1);
+    expect(raceWindow(rec, 300, 1500)).toBeNull();
+  });
   it('donne des courbes complètes et bornées', () => {
     const c = curveOf(run(300, (t) => (t > 100 && t <= 160 ? 0 : 4), () => ({ ele: 200, hr: 170 })), 50);
     expect([c.pace.length, c.ele!.length, c.hr!.length]).toEqual([51, 51, 51]);

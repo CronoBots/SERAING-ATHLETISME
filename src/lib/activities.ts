@@ -85,7 +85,10 @@ export function useTrackOf(athlete: Athlete | undefined, raceKey: string | undef
     if (!race) return null;
     for (const a of list) {
       const m = matchRace(a, [race]);
-      if (m) return m.samples;
+      if (!m) continue;
+      // Montre et chrono en désaccord : l'allure est ramenée au temps officiel, pour courir avec les autres
+      const k = m.exact ? 1 : race.time! / m.samples[m.samples.length - 1][0];
+      return k === 1 ? m.samples : m.samples.map(([t, ...x]): Sample => [t * k, ...x]);
     }
     return null;
   }, [list, athlete, raceKey]);
