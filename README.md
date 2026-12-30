@@ -19,7 +19,7 @@ L'application gratuite des athlètes de **Seraing Athlétisme** et de leurs fami
 
 | Donnée | Source | Mise à jour |
 | --- | --- | --- |
-| Résultats | [AB Timing](https://results.abtiming.be/public/) | week-end : toutes les 10 minutes en journée ; sinon chaque matin et chaque soir |
+| Résultats | [AB Timing](https://results.abtiming.be/public/) | week-end : toutes les 10 minutes en journée ; sinon toutes les heures en journée |
 | Records et nouvelles | [seraingathle.com](https://www.seraingathle.com) | chaque matin |
 | Cross du challenge : dates, adresses, heures de départ | [Comité provincial de Liège](https://cpliegelbfa.wordpress.com/challenge-cross/), recopié dans `public/data/club.json` | à la main |
 | Compétitions en salle, horaires, congés scolaires, contacts | site du club et LBFA, recopiés dans `public/data/club.json` | à la main |
@@ -39,7 +39,8 @@ Une page tronquée ou dont la forme a changé ne remplace jamais des résultats 
 - Les abonnements sont dans un projet Supabase partagé avec d'autres applications : tables et fonctions `sa_…` (`supabase/migrations`), sans toucher au reste.
 - Le robot (`scripts/prevenir.mjs`) envoie une fois le site publié. Aucun secret dans GitHub : il s'identifie avec le jeton que GitHub signe pour ce workflow, vérifié par la fonction `sa-robot` (`supabase/functions`). **Renommer le dépôt ou `site.yml` demande de modifier cette fonction.**
 - Un message ne part qu'une fois. Les horaires dépendent de GitHub, qui lance parfois les passages en retard.
-- Rappel de la veille pas arrivé vers 20 h : **Actions › Résultats et site › Run workflow**, cocher « Envoyer les rappels de demain ». Le même soir, avant minuit ; sans risque de doublon.
+- Les rappels partent au premier passage entre 7 h et 11 h (jour même) ou entre 19 h et 22 h (lendemain) : un passage sauté est rattrapé par le suivant.
+- Rappel de la veille pas arrivé vers 21 h 30 : **Actions › Résultats et site › Run workflow**, cocher « Envoyer les rappels de demain ». Le même soir, avant minuit ; sans risque de doublon.
 - **Chaque mois d'août**, dans `public/data/club.json` : nouveaux horaires et leur fin de validité (`trainingsUntil`), congés, calendrier et heures de départ (`crossTimes`). Après `trainingsUntil`, les rappels d'entraînement s'arrêtent et l'application dit que les horaires sont à confirmer.
 - Congés scolaires (`holidays` dans `club.json`) : à compléter chaque année, sinon les rappels de l'école des jeunes partent aussi pendant les congés.
 

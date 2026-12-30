@@ -88,6 +88,16 @@ const recent = (iso: string, today: string, days: number) => {
 export const newsMessages = (news: NewsItem[], today: string): Message[] =>
   news.filter((n) => recent(n.date, today, 3)).map((n) => ({ id: `art|${n.url}`, kind: 'club', title: 'Nouvelle du club', body: n.title, url: n.url }));
 
+/**
+ * Rappels à préparer à cette heure, en Belgique : ceux du jour le matin, ceux du lendemain le soir. Tous les passages de
+ * la plage s'en chargent, car GitHub en saute parfois ; un message déjà envoyé ne repart pas.
+ */
+export function reminderMoment(now: Date): 'jour' | 'veille' | null {
+  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Brussels', hour: '2-digit', hourCycle: 'h23' }).format(now));
+  if (h >= 7 && h < 11) return 'jour';
+  return h >= 19 && h < 22 ? 'veille' : null;
+}
+
 /** Rappels : entraînements du jour (le matin), entraînements et cross du lendemain (le soir). */
 export function reminders(club: ClubInfo, iso: string, when: 'jour' | 'veille'): Message[] {
   const kind = when === 'jour' ? 'training-day' : 'training-eve';

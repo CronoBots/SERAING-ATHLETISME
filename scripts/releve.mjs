@@ -4,7 +4,7 @@
  *   npm run releve              compétitions récentes, seulement si AB Timing annonce du nouveau
  *   npm run releve -- --tout    relit et rechiffre toutes les compétitions
  *   npm run releve -- --club    en plus : records et derniers articles du site du club
- *   --prevenir[=jour|=veille]   prépare les notifications (workflow) ; avec les rappels du jour ou du lendemain
+ *   --prevenir[=auto|=veille]   prépare les notifications (workflow) ; avec les rappels selon l'heure, ou ceux du lendemain
  *
  * AB Timing : une requête toutes les 10 secondes au plus (Crawl-delay de son robots.txt). La première demande
  * seulement le numéro de version du site : sans nouveauté, le robot s'arrête là.
@@ -13,7 +13,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { publicKeyOf, seal } from '../src/lib/coffre.ts';
-import { newsMessages, reminders, resultMessages } from '../src/lib/messages.ts';
+import { newsMessages, reminderMoment, reminders, resultMessages } from '../src/lib/messages.ts';
 import { countsOf, parseCompetition, parseIndex, poorer } from './abtiming.mjs';
 import { prepare } from './prevenir.mjs';
 import { RECORDS, SITE, parseFeed, parseRecords } from './siteclub.mjs';
@@ -150,7 +150,8 @@ function retryLater() {
 
 if (notify)
   try {
-    const when = notify.split('=')[1];
+    const asked = notify.split('=')[1];
+    const when = asked === 'auto' ? reminderMoment(new Date()) : asked;
     if (when) messages.push(...reminders(read('club.json'), brussels(when === 'veille' ? 1 : 0), when));
     await prepare(messages);
   } catch (e) {

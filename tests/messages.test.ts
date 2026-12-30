@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { lock, unlock } from '../scripts/prevenir.mjs';
-import { type Subscription, athleteKey, messagesFor, newsMessages, reminders, resultMessages } from '../src/lib/messages.ts';
+import { type Subscription, athleteKey, messagesFor, newsMessages, reminderMoment, reminders, resultMessages } from '../src/lib/messages.ts';
 import { personId } from '../src/lib/model.ts';
 import { startsOf, trainingsOn } from '../src/lib/trainings.ts';
 import type { ClubInfo, Comp, CompInfo, ResultRow } from '../src/types.ts';
@@ -24,6 +24,13 @@ const club = {
 } as unknown as ClubInfo;
 
 describe('Notifications', () => {
+  it('prépare les rappels à tout passage du matin ou du soir, heure belge, été comme hiver', () => {
+    const at = (iso: string) => reminderMoment(new Date(iso));
+    expect(['2027-01-02T18:11:00Z', '2027-01-02T18:37:00Z', '2027-01-02T20:59:00Z', '2027-07-02T17:11:00Z'].map(at)).toEqual(Array(4).fill('veille'));
+    expect(['2027-01-02T06:23:00Z', '2027-01-02T09:59:00Z', '2027-07-02T06:23:00Z'].map(at)).toEqual(Array(3).fill('jour'));
+    expect(['2027-01-02T12:11:00Z', '2027-01-02T17:59:00Z', '2027-01-02T21:00:00Z', '2027-01-02T23:10:00Z'].map(at)).toEqual(Array(4).fill(null));
+  });
+
   it('annonce chaque résultat aux seuls téléphones concernés', async () => {
     const all = await resultMessages(info, comp([row(1, 'Alba Test', 'XYZ'), row(2, 'Léa Fictive'), row(3, 'Zoé Exemple'), row(null, 'Eva Tombée', 'SER', { status: 'DNF', time: null })]));
     expect(all).toHaveLength(2);
