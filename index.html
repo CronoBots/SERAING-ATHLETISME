@@ -30,6 +30,21 @@
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         if (!dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#db0000');
       })();
+      // Taille de texte choisie dans les réglages de l'iPhone (17 px par défaut), jusqu'à 35 % de plus
+      (function () {
+        if (!window.CSS || !CSS.supports('font', '-apple-system-body')) return;
+        var root = document.documentElement;
+        var fit = function () {
+          var probe = document.createElement('i');
+          probe.style.cssText = 'font:-apple-system-body;position:absolute;visibility:hidden';
+          root.appendChild(probe);
+          var scale = Math.min(1.35, Math.max(1, parseFloat(getComputedStyle(probe).fontSize) / 17 || 1));
+          probe.remove();
+          root.style.fontSize = scale > 1.01 ? scale * 100 + '%' : '';
+        };
+        fit();
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) fit(); });
+      })();
     </script>
     <script>
       // Connexion coupée entre la page et le code (mise à jour) : la page est rechargée une fois, depuis la copie du téléphone
