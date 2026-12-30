@@ -1,0 +1,35 @@
+name: Relais des jours de cross
+
+# GitHub saute ou retarde la plupart des passages programmés. Un seul départ la veille d'un cross suffit : le relais reste
+# actif, lance le rappel puis les relèves, et se relance lui-même jusqu'au soir du cross (scripts/relais.mjs).
+# Les autres jours, il s'arrête aussitôt. Il peut être lancé à la main.
+on:
+  workflow_dispatch:
+  # Après un changement du relais : un seul passage d'essai de site.yml
+  push:
+    branches: [main]
+    paths: ['.github/workflows/relais.yml', 'scripts/relais.mjs']
+  schedule:
+    - cron: '27 0-20 * * *'
+
+permissions:
+  actions: write
+  contents: read
+
+# Un seul relais à la fois ; le suivant attend la fin du précédent. L'essai ne le bloque pas
+concurrency:
+  group: relais-${{ github.event_name == 'push' && 'essai' || 'actif' }}
+  cancel-in-progress: false
+
+jobs:
+  relais:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/relais.mjs ${{ github.event_name == 'push' && 'essai' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}

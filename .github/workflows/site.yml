@@ -19,6 +19,10 @@ on:
         description: Envoyer les rappels de demain (cross, entraînements), si le passage du soir n'a pas eu lieu
         type: boolean
         default: false
+      relais:
+        description: Réservé au relais des jours de cross (relève rapide, sans e-mail en cas d'échec)
+        type: boolean
+        default: false
   schedule:
     # Week-ends de compétition : toutes les 10 minutes en journée (heures UTC)
     - cron: '4-54/10 8-17 * * 6,0'
@@ -78,7 +82,7 @@ jobs:
         id: releve
         if: github.event_name != 'push' && github.ref_name == github.event.repository.default_branch
         env:
-          COMPLET: ${{ inputs.tout && '--tout' || (github.event_name == 'workflow_dispatch' || github.event.schedule == '23 6 * * *') && '--club' || '' }}
+          COMPLET: ${{ inputs.tout && '--tout' || (github.event_name == 'workflow_dispatch' && !inputs.relais || github.event.schedule == '23 6 * * *') && '--club' || '' }}
           RAPPELS: ${{ github.event_name == 'schedule' && '=auto' || inputs.rappel && '=veille' || '' }}
         run: |
           # Une source en panne n'empêche pas de publier ce qui a été lu ; elle sera relue au prochain passage
@@ -166,7 +170,7 @@ jobs:
   # par e-mail. Matin et soir seulement : pas à chaque passage de la journée
   signaler:
     needs: [site, publier, prevenir]
-    if: ${{ !cancelled() && needs.site.outputs.echec == 'oui' && (github.event_name != 'schedule' || github.event.schedule == '37 18 * * *' || github.event.schedule == '23 6 * * *') }}
+    if: ${{ !cancelled() && needs.site.outputs.echec == 'oui' && !inputs.relais && (github.event_name != 'schedule' || github.event.schedule == '37 18 * * *' || github.event.schedule == '23 6 * * *') }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
