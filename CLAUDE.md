@@ -2,6 +2,13 @@
 
 PWA React + TypeScript + Vite, sans serveur ni compte. Textes, commentaires, commits et documentation en français simple. Voir README.md pour le fonctionnement.
 
+## Une seule branche : `main`
+Le travail se fait sur le PC et dans le cloud : GitHub garde la version de référence, et chacun repart toujours de la plus récente.
+- **Avant de commencer** : `git fetch origin`, se placer sur `main`, puis `git pull --ff-only`. Dans le cloud aussi, même si la session s'ouvre sur une branche `claude/…`.
+- **Dès qu'un travail est fini et vérifié** : commit sur `main`, `git pull --rebase origin main`, tests à nouveau si du nouveau est arrivé, puis `git push origin HEAD:main`. Rien ne reste seulement sur le PC ou dans le cloud.
+- Ni autre branche ni pull request, sauf demande. Jamais de `push --force` : en cas de conflit, garder le travail des deux côtés. Une modification locale non enregistrée n'est jamais écrasée.
+- Un push sur `main` publie le site.
+
 ## Règles à ne jamais enfreindre
 - **Aucun nom d'athlète en clair** dans le dépôt, les commits, les tests, les captures ou les journaux d'Actions. Tests et démo : noms fictifs.
 - **La clé du club** (`.cle-club`, ignorée par Git) n'apparaît jamais dans un fichier suivi, un commit ou une capture.
