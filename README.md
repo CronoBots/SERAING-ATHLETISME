@@ -39,6 +39,7 @@ Une page tronquée ou dont la forme a changé ne remplace jamais des résultats 
 - Les abonnements sont dans un projet Supabase partagé avec d'autres applications : tables et fonctions `sa_…` (`supabase/migrations`), sans toucher au reste.
 - Le robot (`scripts/prevenir.mjs`) envoie une fois le site publié. Aucun secret dans GitHub : il s'identifie avec le jeton que GitHub signe pour ce workflow, vérifié par la fonction `sa-robot` (`supabase/functions`). **Renommer le dépôt ou `site.yml` demande de modifier cette fonction.**
 - Un message ne part qu'une fois. Les horaires dépendent de GitHub, qui lance parfois les passages en retard.
+- Rappel de la veille pas arrivé vers 20 h : **Actions › Résultats et site › Run workflow**, cocher « Envoyer les rappels de demain ». Le même soir, avant minuit ; sans risque de doublon.
 - **Chaque mois d'août**, dans `public/data/club.json` : nouveaux horaires et leur fin de validité (`trainingsUntil`), congés, calendrier et heures de départ (`crossTimes`). Après `trainingsUntil`, les rappels d'entraînement s'arrêtent et l'application dit que les horaires sont à confirmer.
 - Congés scolaires (`holidays` dans `club.json`) : à compléter chaque année, sinon les rappels de l'école des jeunes partent aussi pendant les congés.
 
