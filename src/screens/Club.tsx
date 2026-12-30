@@ -2,7 +2,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { CLUB } from '../club';
 import { AthleteRow, HeadActions } from '../components/bits';
 import { useWide } from '../components/Desk';
-import { Kit, mapUrl } from '../components/EventSheet';
+import { Kit, mapLink } from '../components/EventSheet';
 import { Icon, type IconName } from '../components/Icon';
 import { SearchField, matches } from '../components/Search';
 import { openInvite } from '../components/Invite';
@@ -122,7 +122,7 @@ export function ClubScreen() {
       <Section title="Contact et liens" footer={CLUB.sections.join(' · ')}>
         <div className="list">
           <Row icon="call" className="ic-green" title={CLUB.phone} sub="Appeler le club" href={`tel:${CLUB.phone.replace(/\s/g, '')}`} />
-          <Row icon="pin" title={CLUB.address} sub="Piste du Bois de l’Abbaye" href={mapUrl(CLUB.address)} external />
+          <Row icon="pin" title={CLUB.address} sub="Piste du Bois de l’Abbaye" {...mapLink(CLUB.address)} external />
           <Row icon="edit" className="ic-gold" title="S’inscrire au club" sub="Cotisations et essais gratuits" href={CLUB.signup} external />
           <Row icon="link" className="ic-ink" title="Site du club" href={CLUB.website} external />
           <Row icon="users" className="ic-blue" title="Facebook" href={CLUB.facebook} external />

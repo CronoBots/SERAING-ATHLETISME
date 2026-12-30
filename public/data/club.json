@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-29",
+  "updated": "2026-12-30",
   "source": "https://www.seraingathle.com/",
   "trainings": [
     {
@@ -133,7 +133,8 @@
       "name": "Championnats provinciaux indoor",
       "place": "Louvain-la-Neuve",
       "kind": "indoor",
-      "source": "club"
+      "source": "club",
+      "address": "Complexe sportif de Blocry, Place des Sports 1, 1348 Louvain-la-Neuve"
     },
     {
       "start": "2027-01-10",
@@ -141,7 +142,7 @@
       "place": "Charneux (Herve), terrain de football",
       "kind": "cross",
       "source": "cpl",
-      "address": "Terrain de football, Cour Beaupré, 4654 Charneux",
+      "address": "Cour Beaupré 235, 4654 Charneux",
       "times": true
     },
     {
@@ -150,14 +151,16 @@
       "place": "Louvain-la-Neuve",
       "kind": "indoor",
       "note": "Avec le relais 4 × 200 m toutes catégories",
-      "source": "club"
+      "source": "club",
+      "address": "Complexe sportif de Blocry, Place des Sports 1, 1348 Louvain-la-Neuve"
     },
     {
       "start": "2027-01-23",
       "name": "Championnat LBFA indoor juniors et toutes catégories",
       "place": "Louvain-la-Neuve",
       "kind": "indoor",
-      "source": "club"
+      "source": "club",
+      "address": "Complexe sportif de Blocry, Place des Sports 1, 1348 Louvain-la-Neuve"
     },
     {
       "start": "2027-01-24",
@@ -173,7 +176,8 @@
       "name": "IFAM indoor",
       "place": "Gand",
       "kind": "indoor",
-      "source": "club"
+      "source": "club",
+      "address": "Topsporthal Vlaanderen, Zuiderlaan 14, 9000 Gand"
     },
     {
       "start": "2027-01-31",
@@ -190,14 +194,16 @@
       "name": "IFAM indoor",
       "place": "Louvain-la-Neuve",
       "kind": "indoor",
-      "source": "club"
+      "source": "club",
+      "address": "Complexe sportif de Blocry, Place des Sports 1, 1348 Louvain-la-Neuve"
     },
     {
       "start": "2027-02-07",
       "name": "Championnat de Belgique universitaire indoor",
       "place": "Louvain-la-Neuve",
       "kind": "indoor",
-      "source": "club"
+      "source": "club",
+      "address": "Complexe sportif de Blocry, Place des Sports 1, 1348 Louvain-la-Neuve"
     },
     {
       "start": "2027-02-13",
@@ -206,7 +212,8 @@
       "place": "Louvain-la-Neuve",
       "kind": "indoor",
       "note": "Belgique, LBFA et VAL ; avec le championnat de Belgique du 4 × 400 m",
-      "source": "club"
+      "source": "club",
+      "address": "Complexe sportif de Blocry, Place des Sports 1, 1348 Louvain-la-Neuve"
     },
     {
       "start": "2027-02-14",
@@ -222,28 +229,32 @@
       "name": "Finale de la CrossCup",
       "place": "Diest",
       "kind": "cross",
-      "source": "club"
+      "source": "club",
+      "address": "Provinciedomein Halve Maan, Omer Vanaudenhovelaan 48, 3290 Diest"
     },
     {
       "start": "2027-02-20",
       "name": "Championnat de Belgique masters indoor",
       "place": "Gand",
       "kind": "indoor",
-      "source": "club"
+      "source": "club",
+      "address": "Topsporthal Vlaanderen, Zuiderlaan 14, 9000 Gand"
     },
     {
       "start": "2027-02-21",
       "name": "Belgian Indoor Championships",
       "place": "Gand",
       "kind": "indoor",
-      "source": "club"
+      "source": "club",
+      "address": "Topsporthal Vlaanderen, Zuiderlaan 14, 9000 Gand"
     },
     {
       "start": "2027-03-06",
       "name": "Championnat de Belgique indoor cadets et scolaires",
       "place": "Louvain-la-Neuve",
       "kind": "indoor",
-      "source": "lbfa"
+      "source": "lbfa",
+      "address": "Complexe sportif de Blocry, Place des Sports 1, 1348 Louvain-la-Neuve"
     },
     {
       "start": "2027-03-07",
@@ -260,14 +271,16 @@
       "name": "Championnat de Belgique indoor juniors et espoirs",
       "place": "Gand",
       "kind": "indoor",
-      "source": "lbfa"
+      "source": "lbfa",
+      "address": "Topsporthal Vlaanderen, Zuiderlaan 14, 9000 Gand"
     },
     {
       "start": "2027-03-13",
       "name": "Championnat LBFA de lancers longs d’hiver",
       "place": "Mouscron",
       "kind": "other",
-      "source": "lbfa"
+      "source": "lbfa",
+      "address": "Futurosport, Rue de la Barrière Leclercq, 7711 Mouscron"
     },
     {
       "start": "2027-03-19",

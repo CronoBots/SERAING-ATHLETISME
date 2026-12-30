@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { CLUB } from '../club';
 import { EventRow, HeadActions, RaceLine, compSub, upcoming } from '../components/bits';
 import { useWide } from '../components/Desk';
-import { downloadCalendar, mapUrl, openEvent } from '../components/EventSheet';
+import { downloadCalendar, mapLink, openEvent } from '../components/EventSheet';
 import { Icon } from '../components/Icon';
 import { PushCard } from '../components/Notifications';
 import { Sparkline } from '../components/ProgressChart';
@@ -12,6 +12,7 @@ import { WhatsNewRow } from '../components/WhatsNew';
 import { capital, countdown, dateRange, dayMonth, daysBetween, fromISO, longDate, ordinal, plural, toISO, todayISO } from '../lib/format';
 import { soloOf } from '../lib/insights';
 import { type Athlete, catName, tally } from '../lib/model';
+import { whereOf } from '../lib/maps';
 import { hour, startsOf, trainingsOn } from '../lib/trainings';
 import { navigate } from '../router';
 import { type State, followed, useStore } from '../store';
@@ -101,7 +102,7 @@ function NextComp({ event, today, s }: { event: CalendarEvent; today: string; s:
             <Icon name="clipboard" /> Le sac
           </button>
         )}
-        <a href={mapUrl(event.address ?? event.place)} target="_blank" rel="noopener noreferrer">
+        <a {...mapLink(whereOf(event))} target="_blank" rel="noopener noreferrer">
           <Icon name="pin" /> Carte
         </a>
         <button type="button" onClick={() => downloadCalendar([event])}>

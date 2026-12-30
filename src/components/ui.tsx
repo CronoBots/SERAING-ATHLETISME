@@ -1,5 +1,5 @@
 import { usePhoto } from '../lib/photo';
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, type IconName } from './Icon';
 import { haptic } from '../lib/motion';
@@ -695,7 +695,7 @@ export function Row({
   sub?: ReactNode;
   value?: ReactNode;
   chevron?: boolean;
-  onClick?: () => void;
+  onClick?: (e: MouseEvent) => void;
   href?: string;
   external?: boolean;
   danger?: boolean;
@@ -724,7 +724,7 @@ export function Row({
   );
   if (href)
     return (
-      <a className={cls} href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>
+      <a className={cls} href={href} onClick={onClick} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>
         {content}
       </a>
     );

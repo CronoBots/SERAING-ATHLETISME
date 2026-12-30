@@ -1,6 +1,8 @@
+import type { MouseEvent } from 'react';
 import { capital, countdown, dateRange } from '../lib/format';
 import { calendarFile } from '../lib/ics';
 import { followed, getState } from '../store';
+import { appleMaps, googleMaps, hasApplePlans, whereOf } from '../lib/maps';
 import { hour, startsOf } from '../lib/trainings';
 import type { CalendarEvent } from '../types';
 import { DateBlock } from './bits';
@@ -15,7 +17,22 @@ export function downloadCalendar(events: CalendarEvent[]) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
-export const mapUrl = (place: string) => `https://www.openstreetmap.org/search?query=${encodeURIComponent(place)}`;
+/** Lien vers la carte. Sur iPhone, le toucher propose Plans ou Google Maps ; le lien reste valable partout. */
+export const mapLink = (address: string) => ({
+  href: googleMaps(address),
+  onClick: (ev?: MouseEvent) => {
+    if (!hasApplePlans()) return;
+    ev?.preventDefault();
+    overlay.actions({
+      title: 'Ouvrir la carte',
+      message: address,
+      actions: [
+        { label: 'Plans', onSelect: () => location.assign(appleMaps(address)) },
+        { label: 'Google Maps', onSelect: () => window.open(googleMaps(address), '_blank', 'noopener') },
+      ],
+    });
+  },
+});
 
 export function Kit() {
   const { club } = getState();
@@ -87,7 +104,7 @@ export function openEvent(e: CalendarEvent) {
       </div>
       {e.note && <p className="callout">{e.note}</p>}
       <div className="list">
-        <Row icon="pin" title={e.address ?? e.place} sub="Ouvrir la carte" href={mapUrl(e.address ?? e.place)} external />
+        <Row icon="pin" title={whereOf(e)} sub={hasApplePlans() ? 'Ouvrir dans Plans ou Google Maps' : 'Ouvrir dans Google Maps'} {...mapLink(whereOf(e))} external />
         <Row icon="calendar" title="Ajouter à mon calendrier" onClick={() => downloadCalendar([e])} chevron />
         {source && <Row icon="info" title="Source de la date" sub={source.label} href={source.url} external />}
       </div>

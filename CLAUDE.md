@@ -26,6 +26,7 @@ PWA React + TypeScript + Vite, sans serveur ni compte. Textes, commentaires, com
 - `src/lib/activity.ts` (lecture GPX/TCX et calculs, testé), `src/lib/activities.ts` (mémoire du téléphone) : traces GPS d'enfants, jamais envoyées, jamais dans le dépôt ; pas de fond de carte en ligne, qui révélerait le lieu.
 - `src/store.ts` : état, lecture et déchiffrement. `src/screens/` : écrans. `src/styles/global.css` : tout le style.
 - `public/data/club.json` : calendrier, horaires, contacts, tenus à la main avec leurs sources. Cross du challenge, adresses et heures de départ (`crossTimes`, `times`) : comité provincial de Liège. `trainingsUntil` : fin de validité des horaires.
+- Carte : `src/lib/maps.ts`, Plans ou Google Maps au choix sur iPhone, Google Maps ailleurs. Chaque rendez-vous de `club.json` a son `address` avec code postal (testé).
 - `src/lib/kept.ts` : onglet, catégorie et recherche retrouvés au retour. `src/sw-template.js` : hors connexion ; une copie rendue faute de réseau porte l'en-tête `x-copie`. `index.json` garde le compte des lignes (`counts`) : le robot refuse une page nettement plus pauvre.
 - Notifications : `src/lib/messages.ts` (textes et destinataires, testé), `src/lib/push.ts` (téléphone), `scripts/prevenir.mjs` (envoi), `supabase/` (base partagée avec d'autres applications : ne toucher qu'aux objets `sa_`).
 - `.github/workflows/site.yml` : relève, tests, publication, envoi des notifications.

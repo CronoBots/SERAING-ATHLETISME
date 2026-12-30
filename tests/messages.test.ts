@@ -83,10 +83,10 @@ describe('Notifications', () => {
     const event = real.calendar.find((e) => e.times)!;
     const at = (cat: string, sex: 'M' | 'W', yob: number) => startsOf(real, event, { cat, sex, yob }).map((x) => x.at);
     expect([at('MIN', 'W', 2015), at('BEN', 'M', 2018), at('SCO', 'W', 2010), at('MAS', 'M', 1980), at('CAD', 'W', 2013)]).toEqual([['15:40'], ['15:01'], ['13:55'], ['13:15'], ['12:15']]);
-    // Une adresse pour chaque cross du challenge, et des sources connues
+    // Une adresse avec code postal pour chaque rendez-vous (carte), et des sources connues
     for (const e of real.calendar) {
       expect(real.calendarSources.map((s) => s.id)).toContain(e.source);
-      if (e.times) expect(e.address).toMatch(/\d{4} /);
+      expect(e.address, e.name).toMatch(/\d{4} /);
     }
   });
 });
