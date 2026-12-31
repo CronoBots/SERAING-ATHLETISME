@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Sample, along, at, flat } from '../lib/activity';
-import { type Pt, courseOf, evenly, rounded } from '../lib/courses';
+import { type Ground, type Pt, courseOf, evenly, rounded } from '../lib/courses';
 import { distance, ordinal, time } from '../lib/format';
 import { doneAt, fieldOf, rankAt } from '../lib/insights';
 import type { Race } from '../lib/model';
@@ -13,9 +13,33 @@ import { Segmented } from './ui';
 const W = 345;
 const PAD = 14;
 const STEPS = 1500;
+/** Avec un vrai plan : de quoi voir les environs du parcours. */
+const MAP_PAD = 24;
 /** Vitesses de lecture : ×1 est le temps réel de la course. */
 const SPEEDS = ['1', '5', '10', '30'] as const;
 type Speed = (typeof SPEEDS)[number];
+
+/** Plan sous le parcours, dessiné une fois : `k`, `dx`, `dy` posent ses points sur l'image. */
+function paintGround(g: CanvasRenderingContext2D, ground: Ground, [k, dx, dy]: number[], color: (v: string) => string) {
+  const path = (shape: number[][], closed: boolean) => {
+    const p = new Path2D();
+    for (const line of shape) {
+      for (let i = 0; i < line.length; i += 2) p[i ? 'lineTo' : 'moveTo'](line[i] * k + dx, line[i + 1] * k + dy);
+      if (closed) p.closePath();
+    }
+    return p;
+  };
+  for (const name of ['wood', 'grass', 'water', 'track', 'building'] as const) {
+    g.fillStyle = color(`--map-${name}`);
+    for (const shape of ground[name]) g.fill(path(shape, true), 'evenodd');
+  }
+  g.lineCap = 'round';
+  for (const [name, width] of [['stream', 1.5], ['path', 1.2], ['road', 4]] as const) {
+    g.strokeStyle = color(name === 'stream' ? '--map-water' : `--map-${name}`);
+    g.lineWidth = width;
+    for (const shape of ground[name]) g.stroke(path(shape, false));
+  }
+}
 
 /**
  * « Revoir la course » : chacun avance à l'allure régulière qui donne son temps officiel. L'ordre et les écarts à
@@ -28,18 +52,32 @@ export function Replay({ race, name, track, feminine }: { race: Race; name: stri
   const field = useMemo(() => fieldOf(race).filter((x) => x.row.time != null), [race]);
   const course = useMemo(() => courseOf(race.comp.id, race.distance), [race]);
   // Le plan mis à la largeur de la carte, puis un point tous les 1/1500 du parcours
-  const { points, line, H } = useMemo(() => {
+  const loader = !track && course.official ? course.ground : undefined;
+  const { points, line, H, place } = useMemo(() => {
     if (track) {
       const box = fit(flat(track), W, 280, PAD + 4);
-      return { points: evenly(box.points, STEPS), line: box.points, H: Math.ceil(box.height) };
+      return { points: evenly(box.points, STEPS), line: box.points, H: Math.ceil(box.height), place: [1, 0, 0] };
     }
     const xs = course.points.map((p) => p[0]);
     const ys = course.points.map((p) => p[1]);
     const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
-    const k = (W - 2 * PAD) / (Math.max(...xs) - x0);
-    const line = rounded(course.points.map(([x, y]) => [PAD + (x - x0) * k, PAD + (y - y0) * k]));
-    return { points: evenly(line, STEPS), line, H: Math.ceil((Math.max(...ys) - y0) * k + 2 * PAD) };
-  }, [course, track]);
+    const pad = loader ? MAP_PAD : PAD;
+    const k = (W - 2 * pad) / (Math.max(...xs) - x0);
+    const line = rounded(course.points.map(([x, y]) => [pad + (x - x0) * k, pad + (y - y0) * k]));
+    return { points: evenly(line, STEPS), line, H: Math.ceil((Math.max(...ys) - y0) * k + 2 * pad), place: [k, pad - x0 * k, pad - y0 * k] };
+  }, [course, track, loader]);
+  const [ground, setGround] = useState<Ground | null>(null);
+  useEffect(() => {
+    setGround(null);
+    if (!loader) return;
+    let live = true;
+    // Plan illisible : le tracé reste seul
+    loader().then((m) => live && setGround(m.default), () => {});
+    return () => {
+      live = false;
+    };
+  }, [loader]);
+  const map = useRef<{ key: unknown[]; image: HTMLCanvasElement } | null>(null);
   /** Part du parcours faite par l'athlète à l'instant `t`. */
   const own = useMemo(() => {
     if (!track) return (t: number) => doneAt(t, race.time ?? 1);
@@ -81,13 +119,38 @@ export function Replay({ race, name, track, feminine }: { race: Race; name: stri
     const g = el.getContext('2d')!;
     const css = getComputedStyle(el);
     const color = (v: string) => css.getPropertyValue(v).trim();
+    if (ground) {
+      const key = [ground, place, theme, dpr];
+      if (!map.current?.key.every((x, i) => x === key[i])) {
+        const image = document.createElement('canvas');
+        image.width = el.width;
+        image.height = el.height;
+        const m = image.getContext('2d')!;
+        m.scale(dpr, dpr);
+        m.lineJoin = 'round';
+        m.fillStyle = color('--map-land');
+        m.fillRect(0, 0, W, H);
+        paintGround(m, ground, place, color);
+        map.current = { key, image };
+      }
+      g.drawImage(map.current!.image, 0, 0);
+    }
     g.scale(dpr, dpr);
     g.lineJoin = 'round';
     const road = new Path2D();
     for (const [x, y] of line) road.lineTo(x, y);
-    g.strokeStyle = color('--fill-2');
     g.lineCap = 'round';
-    g.lineWidth = track || course.official ? 9 : 15;
+    if (ground) {
+      // Rouge bordé, pour ressortir sur le bois comme sur les chemins
+      g.strokeStyle = color('--map-edge');
+      g.lineWidth = 6.5;
+      g.stroke(road);
+      g.strokeStyle = color('--accent-fill');
+      g.lineWidth = 3.5;
+    } else {
+      g.strokeStyle = color('--fill-2');
+      g.lineWidth = track || course.official ? 9 : 15;
+    }
     g.stroke(road);
     // Arrivée en damier ; départ en trait, quand il est ailleurs
     const across = ([x, y]: Pt, q: Pt, paint: () => void) => {
@@ -105,7 +168,7 @@ export function Replay({ race, name, track, feminine }: { race: Race; name: stri
     });
     if (track || course.official)
       across(points[0], points[8], () => {
-        g.fillStyle = color('--accent-fill');
+        g.fillStyle = color(ground ? '--text' : '--accent-fill');
         g.fillRect(-10, -1.5, 20, 3);
       });
     const dot = (part: number, r: number, fill: string, ring?: string) => {
@@ -115,14 +178,18 @@ export function Replay({ race, name, track, feminine }: { race: Race; name: stri
       g.fillStyle = fill;
       g.fill();
       if (ring) {
-        g.lineWidth = 2;
+        g.lineWidth = r > 4 ? 2 : 1;
         g.strokeStyle = ring;
         g.stroke();
       }
     };
-    for (const x of [...field].reverse()) if (x.row !== race.row) dot(doneAt(t, x.row.time!), x.pos === 1 ? 6 : 4, x.pos === 1 ? '#f5b301' : color('--text-2'), x.pos === 1 ? color('--card') : undefined);
+    for (const x of [...field].reverse())
+      if (x.row !== race.row) {
+        const first = x.pos === 1;
+        dot(doneAt(t, x.row.time!), first ? 6 : 4, first ? '#f5b301' : ground ? '#0b0b0c' : color('--text-2'), first ? (ground ? '#0b0b0c' : color('--card')) : ground ? '#fff' : undefined);
+      }
     dot(own(t), 8, color('--accent-fill'), '#fff');
-  }, [t, theme, field, points, line, H, course, race, track, own]);
+  }, [t, theme, field, points, line, H, course, race, track, own, ground, place]);
 
   if (field.length < 2 || race.time == null || !race.distance) return null;
   const here = Math.round(own(t) * race.distance);
@@ -146,7 +213,7 @@ export function Replay({ race, name, track, feminine }: { race: Race; name: stri
   };
   return (
     <div className="card replay">
-      <canvas ref={canvas} style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label={`Course rejouée : ${field.length} classés, ${name} termine ${ordinal(race.place!, feminine)}`} />
+      <canvas ref={canvas} className={loader && 'on-map'} style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label={`Course rejouée : ${field.length} classés, ${name} termine ${ordinal(race.place!, feminine)}`} />
       <div className="replay-now">
         <span>
           <small>Temps</small>
@@ -188,7 +255,16 @@ export function Replay({ race, name, track, feminine }: { race: Race; name: stri
             'Parcours relevé par GPS le jour de la course.'
           ) : course.official ? (
             <>
-              Parcours redessiné d’après le <a href={course.source} target="_blank" rel="noopener noreferrer">plan de l’organisateur</a>.
+              Parcours redessiné d’après le <a href={course.source} target="_blank" rel="noopener noreferrer">plan de l’organisateur</a>
+              {course.ground ? (
+                <>
+                  , posé à quelques mètres près. Carte ©{' '}
+                  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+                    contributeurs OpenStreetMap
+                  </a>
+                </>
+              ) : null}
+              .
             </>
           ) : (
             'Le plan du parcours n’est pas publié : tracé illustratif.'

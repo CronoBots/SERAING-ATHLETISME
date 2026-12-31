@@ -45,6 +45,16 @@
   --c-indoor: #2563c9;
   --c-training: #15803d;
   --chart-grid: rgba(24, 24, 27, 0.12);
+  /* Vrai plan sous le parcours d'un cross */
+  --map-land: #efede8;
+  --map-wood: #c3dbb0;
+  --map-grass: #dcebc8;
+  --map-water: #a5cbe6;
+  --map-track: #dfb7a0;
+  --map-building: #c9c5bf;
+  --map-path: #8a7a63;
+  --map-road: #ffffff;
+  --map-edge: #ffffff;
 
   --radius: 16px;
   --tabbar-h: 62px;
@@ -86,6 +96,15 @@
   --c-indoor: #6ea0ff;
   --c-training: #45c46d;
   --chart-grid: rgba(255, 255, 255, 0.12);
+  --map-land: #29292d;
+  --map-wood: #1f3626;
+  --map-grass: #2d4932;
+  --map-water: #23435c;
+  --map-track: #6b4538;
+  --map-building: #46464d;
+  --map-path: #a09a86;
+  --map-road: #5b5b63;
+  --map-edge: #ffffff;
 }
 
 *,
@@ -1491,6 +1510,11 @@ a.row:active {
   width: 100%;
   max-width: 520px;
   margin: 0 auto;
+}
+
+.replay canvas.on-map {
+  border-radius: 10px;
+  background: var(--map-land);
 }
 
 .replay-now {

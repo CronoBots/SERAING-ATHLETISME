@@ -3,12 +3,17 @@
  * Coordonnées en pixels du plan. Une course se reconnaît à sa distance officielle : elle donne les boucles et les tours.
  */
 export type Pt = [number, number];
-export type Course = { points: Pt[]; laps: string; source: string; official: true; gps?: true } | { points: Pt[]; official: false };
+/** Fond de carte OpenStreetMap, dans le même repère que les points (voir scripts/plans.mjs). */
+export type Ground = Record<'wood' | 'grass' | 'water' | 'track' | 'building' | 'stream' | 'path' | 'road', number[][][]>;
+export type GroundLoader = () => Promise<{ default: Ground }>;
+export type Course = { points: Pt[]; laps: string; source: string; official: true; gps?: true; ground?: GroundLoader } | { points: Pt[]; official: false };
 
 interface Plan {
   source: string;
   /** Relevé par GPS, faute de plan publié : la forme seule, sans lieu, heure ni allure. */
   gps?: true;
+  /** Vrai plan sous le tracé, quand le parcours est calé dessus. */
+  ground?: GroundLoader;
   /** Boucle, du départ au point où l'on tourne vers l'arrivée. */
   loops: Record<string, Pt[]>;
   /** De la fin d'une boucle au tour suivant ; `skip` : points du départ que le tour suivant ne reprend pas. */
@@ -40,6 +45,7 @@ const serWest: Pt[] = [[683, 1160], [525, 1150], [497, 1126], [472, 1118], [380,
 const serD: Pt[] = [[680, 995], [728, 1028], [885, 1011], [968, 1007], [1052, 1027], [1172, 1012], [1225, 990], [1278, 957], [1322, 912], [1330, 955], [1350, 1100], [1360, 1140], [1358, 1200], [1348, 1253], [1188, 1222], [1110, 1216], [985, 1198], [945, 1183], [910, 1187], [865, 1182], [825, 1186], [795, 1177], [750, 1179], [707, 1162]];
 const seraing: Plan = {
   source: 'https://www.seraingathle.com/post/cross-de-seraing-2026',
+  ground: () => import('../plans/seraing.json'),
   loops: {
     B: [...serStart, [493, 916], [462, 909], [449, 882], [467, 780], [540, 812], [585, 838], [670, 838]],
     C: [...serStart, ...serWest],
@@ -101,7 +107,7 @@ export function courseOf(compId: string, meters: number | null): Course {
   const laps = meters == null ? undefined : plan?.runs[meters];
   if (!laps) return { points: DRAWN, official: false };
   const points = laps.flatMap((l, i) => (i ? [...plan.link, ...plan.loops[l].slice(plan.skip)] : plan.loops[l]));
-  return { points: [...points, ...plan.finish], laps: (plan.label ?? count)(laps), source: plan.source, official: true, ...(plan.gps && { gps: true }) };
+  return { points: [...points, ...plan.finish], laps: (plan.label ?? count)(laps), source: plan.source, official: true, ...(plan.gps && { gps: true }), ...(plan.ground && { ground: plan.ground }) };
 }
 
 export const lengthOf = (pts: Pt[]) => pts.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - pts[i][0], y - pts[i][1]), 0);
