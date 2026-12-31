@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Sample, along, at, flat } from '../lib/activity';
-import { type Ground, type Pt, courseOf, evenly, rounded } from '../lib/courses';
+import { type Pt, courseOf, evenly, rounded } from '../lib/courses';
 import { distance, ordinal, time } from '../lib/format';
 import { doneAt, fieldOf, rankAt } from '../lib/insights';
 import type { Race } from '../lib/model';
 import { reducedMotion } from '../lib/motion';
+import { siteOf } from '../lib/sites';
 import { useTheme } from '../lib/theme';
 import { fit } from './Activity';
+import { MapCredit, type Place, paintGround, useGround } from './Ground';
 import { Icon } from './Icon';
 import { Segmented } from './ui';
 
@@ -19,28 +21,6 @@ const MAP_PAD = 24;
 const SPEEDS = ['1', '5', '10', '30'] as const;
 type Speed = (typeof SPEEDS)[number];
 
-/** Plan sous le parcours, dessiné une fois : `k`, `dx`, `dy` posent ses points sur l'image. */
-function paintGround(g: CanvasRenderingContext2D, ground: Ground, [k, dx, dy]: number[], color: (v: string) => string) {
-  const path = (shape: number[][], closed: boolean) => {
-    const p = new Path2D();
-    for (const line of shape) {
-      for (let i = 0; i < line.length; i += 2) p[i ? 'lineTo' : 'moveTo'](line[i] * k + dx, line[i + 1] * k + dy);
-      if (closed) p.closePath();
-    }
-    return p;
-  };
-  for (const name of ['wood', 'grass', 'water', 'track', 'building'] as const) {
-    g.fillStyle = color(`--map-${name}`);
-    for (const shape of ground[name]) g.fill(path(shape, true), 'evenodd');
-  }
-  g.lineCap = 'round';
-  for (const [name, width] of [['stream', 1.5], ['path', 1.2], ['road', 4]] as const) {
-    g.strokeStyle = color(name === 'stream' ? '--map-water' : `--map-${name}`);
-    g.lineWidth = width;
-    for (const shape of ground[name]) g.stroke(path(shape, false));
-  }
-}
-
 /**
  * « Revoir la course » : chacun avance à l'allure régulière qui donne son temps officiel. L'ordre et les écarts à
  * l'arrivée sont justes ; ce qui s'est passé en chemin n'est pas publié, et l'écran le dit. Avec une trace GPS (`track`),
@@ -52,31 +32,22 @@ export function Replay({ race, name, track, feminine }: { race: Race; name: stri
   const field = useMemo(() => fieldOf(race).filter((x) => x.row.time != null), [race]);
   const course = useMemo(() => courseOf(race.comp.id, race.distance), [race]);
   // Le plan mis à la largeur de la carte, puis un point tous les 1/1500 du parcours
-  const loader = !track && course.official ? course.ground : undefined;
-  const { points, line, H, place } = useMemo(() => {
+  const spot = useMemo(() => (track ? siteOf(track) : null), [track]);
+  const site = track ? spot?.site : course.official ? course.site : undefined;
+  const ground = useGround(site);
+  const { points, line, H, place } = useMemo((): { points: Pt[]; line: Pt[]; H: number; place: Place } => {
     if (track) {
-      const box = fit(flat(track), W, 280, PAD + 4);
-      return { points: evenly(box.points, STEPS), line: box.points, H: Math.ceil(box.height), place: [1, 0, 0] };
+      const box = spot ? fit(spot.points, W, 420, MAP_PAD) : fit(flat(track), W, 280, PAD + 4);
+      return { points: evenly(box.points, STEPS), line: box.points, H: Math.ceil(box.height), place: box.place };
     }
     const xs = course.points.map((p) => p[0]);
     const ys = course.points.map((p) => p[1]);
     const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
-    const pad = loader ? MAP_PAD : PAD;
+    const pad = site ? MAP_PAD : PAD;
     const k = (W - 2 * pad) / (Math.max(...xs) - x0);
     const line = rounded(course.points.map(([x, y]) => [pad + (x - x0) * k, pad + (y - y0) * k]));
     return { points: evenly(line, STEPS), line, H: Math.ceil((Math.max(...ys) - y0) * k + 2 * pad), place: [k, pad - x0 * k, pad - y0 * k] };
-  }, [course, track, loader]);
-  const [ground, setGround] = useState<Ground | null>(null);
-  useEffect(() => {
-    setGround(null);
-    if (!loader) return;
-    let live = true;
-    // Plan illisible : le tracé reste seul
-    loader().then((m) => live && setGround(m.default), () => {});
-    return () => {
-      live = false;
-    };
-  }, [loader]);
+  }, [course, track, spot, site]);
   const map = useRef<{ key: unknown[]; image: HTMLCanvasElement } | null>(null);
   /** Part du parcours faite par l'athlète à l'instant `t`. */
   const own = useMemo(() => {
@@ -127,7 +98,6 @@ export function Replay({ race, name, track, feminine }: { race: Race; name: stri
         image.height = el.height;
         const m = image.getContext('2d')!;
         m.scale(dpr, dpr);
-        m.lineJoin = 'round';
         m.fillStyle = color('--map-land');
         m.fillRect(0, 0, W, H);
         paintGround(m, ground, place, color);
@@ -213,7 +183,7 @@ export function Replay({ race, name, track, feminine }: { race: Race; name: stri
   };
   return (
     <div className="card replay">
-      <canvas ref={canvas} className={loader && 'on-map'} style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label={`Course rejouée : ${field.length} classés, ${name} termine ${ordinal(race.place!, feminine)}`} />
+      <canvas ref={canvas} className={site && 'on-map'} style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label={`Course rejouée : ${field.length} classés, ${name} termine ${ordinal(race.place!, feminine)}`} />
       <div className="replay-now">
         <span>
           <small>Temps</small>
@@ -249,19 +219,16 @@ export function Replay({ race, name, track, feminine }: { race: Race; name: stri
         <Icon name="info" />
         <span>
           {track
-            ? `Parcours et allure de ${name} d’après sa trace GPS. Les autres avancent à allure régulière, calculée sur leur temps final : la position en course est donc une estimation, seule la place à l’arrivée est officielle.`
+            ? `Parcours et allure de ${name} d’après sa trace GPS. Les autres avancent à allure régulière, calculée sur leur temps final : la position en course est donc une estimation, seule la place à l’arrivée est officielle. `
             : 'Simulation à allure régulière, calculée sur le temps final de chacun : la position affichée en course est donc celle de l’arrivée, pas l’ordre réel en chemin. '}
-          {track ? null : course.official && course.gps ? (
+          {track ? site && <><MapCredit />. La trace ne quitte pas ce téléphone.</> : course.official && course.gps ? (
             'Parcours relevé par GPS le jour de la course.'
           ) : course.official ? (
             <>
               Parcours redessiné d’après le <a href={course.source} target="_blank" rel="noopener noreferrer">plan de l’organisateur</a>
-              {course.ground ? (
+              {course.site ? (
                 <>
-                  , posé à quelques mètres près. Carte ©{' '}
-                  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
-                    contributeurs OpenStreetMap
-                  </a>
+                  , posé à quelques mètres près. <MapCredit />
                 </>
               ) : null}
               .

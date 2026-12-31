@@ -1,7 +1,7 @@
 /**
  * Fond de carte d'un parcours officiel : node scripts/plans.mjs seraing
  * Lit OpenStreetMap une seule fois, sur le PC, et garde un petit dessin dans src/plans/. Le téléphone ne demande
- * donc aucune carte en ligne. Réservé aux lieux publics des cross : jamais autour d'une trace d'athlète.
+ * donc aucune carte en ligne. Réservé aux lieux publics des cross : jamais choisi d'après une trace d'athlète.
  */
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -11,6 +11,7 @@ const meters = ([lat, lon], q) => [(q.lon - lon) * 111320 * Math.cos((lat * Math
 
 /**
  * `marks` : croisements reconnus sur les deux plans, [x, y] du plan de l'organisateur puis [est, sud] en mètres.
+ * Sans `marks` (parcours non publié) : le nord en haut, deux points par mètre ; seules les traces GPS s'y posent.
  * `box` : partie du plan gardée, plus large que le parcours pour remplir la carte.
  */
 export const SITES = {
@@ -23,10 +24,27 @@ export const SITES = {
     ],
     box: [-60, 90, 1510, 1410],
   },
+  // Plan scanné : terrains, piste, courts de tennis, chalets et carrefours
+  spa: {
+    origin: [50.4974668, 5.8886624],
+    marks: [
+      [620.9, 421.6, 84.1, -4.5], [889.1, -181.8, 16.8, -181.4], [869.8, 65.9, 67.7, -125],
+      [482.3, 54.5, -17.3, -50.9], [497, -212.5, -67.3, -109.1], [150.5, 333, -29.5, 74.1],
+      [894.8, 406.8, 136.4, -61.4], [792.5, 556.8, 151.8, -5.5], [750.5, 725, 172.7, 34.1],
+      [440.2, 48.9, -20.5, -43.2], [411.8, 594.3, 82.3, 71.8], [1178.9, 770.5, 270, -40.9],
+      [955, 321.6, 133.2, -92.3],
+    ],
+    box: [-140, -190, 1690, 1160],
+  },
+  // Hautes-Fagnes : rue de Spa 177, terrain de football
+  francorchamps: { origin: [50.4596, 5.9535], box: [-650, -650, 650, 650] },
+  // WACO : rue Edmond de Selys-Longchamps 111
+  waremme: { origin: [50.6901, 5.2399], box: [-700, -700, 700, 700] },
 };
 
 /** Déplacement, rotation et échelle (moindres carrés) qui posent les mètres sur le plan. `error` : écart moyen en mètres. */
 export function place(marks) {
+  if (!marks) return { to: ([u, v]) => [2 * u, 2 * v], a: 2, b: 0, dx: 0, dy: 0, perMeter: 2, error: 0 };
   const mean = (i) => marks.reduce((s, m) => s + m[i], 0) / marks.length;
   const [cx, cy, cu, cv] = [0, 1, 2, 3].map(mean);
   let [p, q, r] = [0, 0, 0];
@@ -40,7 +58,8 @@ export function place(marks) {
   const to = ([u, v]) => [a * (u - cu) - b * (v - cv) + cx, b * (u - cu) + a * (v - cv) + cy];
   const perMeter = Math.hypot(a, b);
   const error = marks.reduce((s, [x, y, u, v]) => s + Math.hypot(to([u, v])[0] - x, to([u, v])[1] - y), 0) / marks.length / perMeter;
-  return { to, perMeter, error };
+  const [dx, dy] = to([0, 0]);
+  return { to, a, b, dx, dy, perMeter, error };
 }
 
 const cut = (a, b, axis, at) => {
@@ -48,6 +67,12 @@ const cut = (a, b, axis, at) => {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 };
 const sides = ([x0, y0, x1, y1]) => [[0, x0, 1], [1, y0, 1], [0, x1, -1], [1, y1, -1]];
+
+/** Ce que src/lib/sites.ts recopie. */
+export const geoOf = ({ origin, marks }) => {
+  const { a, b, dx, dy } = place(marks);
+  return [...origin, ...[a, b].map((x) => Math.round(x * 1e4) / 1e4), ...[dx, dy].map((x) => Math.round(x * 10) / 10)];
+};
 
 /** Surface coupée au bord du cadre. */
 export const clipArea = (ring, box) =>
@@ -129,5 +154,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (data.remark || !data.elements.length) throw new Error(`Carte incomplète : ${data.remark ?? 'vide'}`);
   const json = JSON.stringify(groundOf(data.elements, site));
   writeFileSync(new URL(`../src/plans/${name}.json`, import.meta.url), `${json}\n`);
-  console.log(`${name} : écart moyen des repères ${error.toFixed(1)} m, ${Math.round(json.length / 1024)} Ko`);
+  console.log(`${name} : écart moyen des repères ${error.toFixed(1)} m, ${Math.round(json.length / 1024)} Ko\n  geo: ${JSON.stringify(geoOf(site))}, box: ${JSON.stringify(site.box)}`);
 }

@@ -4,8 +4,10 @@ import { type Activity, type Curve, type Sample, along, at, dayOf, flat, matchRa
 import { type Pt, evenly } from '../lib/courses';
 import { plural, capital, dayMonth, distance, fromISO, time } from '../lib/format';
 import type { Athlete } from '../lib/model';
+import { siteOf } from '../lib/sites';
 import { navigate } from '../router';
 import { getState } from '../store';
+import { GroundLayer, MapCredit, type Place, useGround } from './Ground';
 import { Icon } from './Icon';
 import { Section, SheetLayout, overlay } from './ui';
 
@@ -20,7 +22,8 @@ export function fit(pts: Pt[], w: number, h: number, pad: number) {
   const k = Math.min((w - 2 * pad) / Math.max(x1 - x0, 1e-6), (h - 2 * pad) / Math.max(y1 - y0, 1e-6));
   const height = Math.max(h * 0.45, (y1 - y0) * k + 2 * pad);
   const [dx, dy] = [(w - (x1 - x0) * k) / 2, (height - (y1 - y0) * k) / 2];
-  return { height, points: pts.map(([x, y]): Pt => [dx + (x - x0) * k, dy + (y - y0) * k]) };
+  const place: Place = [k, dx - x0 * k, dy - y0 * k];
+  return { height, place, points: pts.map(([x, y]): Pt => [dx + (x - x0) * k, dy + (y - y0) * k]) };
 }
 
 /** Tracé miniature pour les listes. */
@@ -36,18 +39,20 @@ function MiniTrace({ samples }: { samples: Sample[] }) {
 const TONES = 5;
 /** Trace GPS colorée selon l'allure ; `cursor` : distance montrée par un point. */
 export function TraceMap({ samples, curve, cursor }: { samples: Sample[]; curve: Curve; cursor: number | null }) {
-  const [W, MAX] = [345, 300];
-  const { points, height, tones } = useMemo(() => {
+  const W = 345;
+  const spot = useMemo(() => siteOf(samples), [samples]);
+  const ground = useGround(spot?.site);
+  const { points, height, tones, place } = useMemo(() => {
     const d = along(samples);
-    const box = fit(flat(samples), W, MAX, 20);
+    const box = spot ? fit(spot.points, W, 420, 24) : fit(flat(samples), W, 300, 20);
     const xs = box.points.map((p) => p[0]);
     const ys = box.points.map((p) => p[1]);
     const points = curve.d.map((m): Pt => [at(d, xs, m), at(d, ys, m)]);
     // Même nombre de points par couleur : les tons montrent les parties rapides et lentes de cette course-ci
     const order = [...curve.pace].sort((a, b) => b - a);
     const tones = curve.pace.map((p) => Math.min(TONES - 1, Math.floor((order.indexOf(p) / order.length) * TONES)));
-    return { points, height: box.height, tones };
-  }, [samples, curve]);
+    return { points, height: box.height, tones, place: box.place };
+  }, [samples, curve, spot]);
   const runs: { tone: number; pts: Pt[] }[] = [];
   points.forEach((p, i) => {
     const last = runs[runs.length - 1];
@@ -57,12 +62,13 @@ export function TraceMap({ samples, curve, cursor }: { samples: Sample[]; curve:
       runs.push({ tone: tones[i], pts: [p] });
     }
   });
-  const spot = cursor == null ? null : [at(curve.d, points.map((p) => p[0]), cursor), at(curve.d, points.map((p) => p[1]), cursor)];
+  const here = cursor == null ? null : [at(curve.d, points.map((p) => p[0]), cursor), at(curve.d, points.map((p) => p[1]), cursor)];
   const line = (pts: Pt[]) => pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
   const [a, b] = [points[0], points[points.length - 1]];
   return (
     <div className="trace">
-      <svg viewBox={`0 0 ${W} ${height.toFixed(0)}`} role="img" aria-label="Trace GPS, le nord en haut, plus foncée là où l’allure est plus rapide">
+      <svg viewBox={`0 0 ${W} ${height.toFixed(0)}`} role="img" className={spot ? 'on-map' : undefined} aria-label={`Trace GPS${spot ? ' sur le plan du lieu' : ', le nord en haut'}, plus foncée là où l’allure est plus rapide`}>
+        {ground && <GroundLayer ground={ground} place={place} />}
         <polyline className="trace-under" points={line(points)} />
         {runs.map((r, i) => (
           <polyline key={i} className={`tone-${r.tone}`} points={line(r.pts)} />
@@ -72,7 +78,7 @@ export function TraceMap({ samples, curve, cursor }: { samples: Sample[]; curve:
           <rect width="12" height="12" rx="2" />
           <path d="M0 0h4v4H0zM8 0h4v4H8zM4 4h4v4H4zM0 8h4v4H0zM8 8h4v4H8z" />
         </g>
-        {spot && <circle className="trace-spot" cx={spot[0]} cy={spot[1]} r="8" />}
+        {here && <circle className="trace-spot" cx={here[0]} cy={here[1]} r="8" />}
       </svg>
       <p className="trace-key" aria-hidden="true">
         Plus lent
@@ -81,6 +87,11 @@ export function TraceMap({ samples, curve, cursor }: { samples: Sample[]; curve:
         ))}
         Plus rapide
       </p>
+      {spot && (
+        <p className="trace-credit">
+          <MapCredit />. La trace ne quitte pas ce téléphone.
+        </p>
+      )}
     </div>
   );
 }

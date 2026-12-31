@@ -1813,6 +1813,18 @@ a.row:active {
   margin: 0 auto;
 }
 
+.trace svg.on-map {
+  border-radius: 10px;
+  background: var(--map-land);
+}
+
+.trace-credit {
+  margin: 6px 8px 0;
+  color: var(--text-2);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
 .trace polyline {
   fill: none;
   stroke-width: 5;
