@@ -1,10 +1,11 @@
-import { type PointerEvent, useId, useMemo, useRef, useState } from 'react';
+import { type PointerEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { addActivity, useActivities, twinOf } from '../lib/activities';
 import { type Activity, type Curve, type Sample, along, at, dayOf, flat, matchRace, parseTrack, statsOf } from '../lib/activity';
 import { type Pt, evenly } from '../lib/courses';
 import { plural, capital, dayMonth, distance, fromISO, time } from '../lib/format';
 import type { Athlete } from '../lib/model';
 import { siteOf } from '../lib/sites';
+import { activityId, findActivity, gpxUrl, shortLink } from '../lib/strava';
 import { navigate } from '../router';
 import { getState } from '../store';
 import { GroundLayer, MapCredit, type Place, useGround } from './Ground';
@@ -241,15 +242,97 @@ async function importFiles(athlete: Athlete, files: File[], close: () => void) {
   if (added.length === 1) navigate(`/activite/${athlete.id}/${added[0].id}`);
 }
 
+/** Lien Strava collé : mène droit au téléchargement du fichier GPX. */
+function StravaLink({ opened }: { opened: () => void }) {
+  const [text, setText] = useState('');
+  const [state, setState] = useState<'idle' | 'busy' | 'bad' | 'short'>('idle');
+  const [id, setId] = useState<string | null>(null);
+  const asked = useRef<AbortController>(undefined);
+  useEffect(() => () => asked.current?.abort(), []);
+
+  const read = async (value: string) => {
+    setText(value);
+    asked.current?.abort();
+    asked.current = undefined;
+    const now = activityId(value);
+    setId(now);
+    if (now || !value.trim()) return setState('idle');
+    if (!shortLink(value)) return setState('bad');
+    setState('busy');
+    const ask = (asked.current = new AbortController());
+    const late = setTimeout(() => ask.abort(), 8000);
+    const found = await findActivity(value, ask.signal);
+    clearTimeout(late);
+    if (asked.current !== ask) return;
+    setId(found);
+    setState(found ? 'idle' : 'short');
+  };
+  const paste = async () => {
+    try {
+      await read((await navigator.clipboard.readText()).trim());
+    } catch {
+      overlay.toast('Collez le lien dans la case', '👆');
+    }
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(gpxUrl(id!));
+      overlay.toast('Adresse copiée : collez-la dans votre navigateur', '📋');
+      opened();
+    } catch {
+      overlay.toast('La copie n’a pas fonctionné', '⚠️');
+    }
+  };
+
+  return (
+    <div className="strava">
+      <label htmlFor="strava">Lien de l’activité Strava</label>
+      <div className="strava-line">
+        <input id="strava" className="textinput" type="url" value={text} onChange={(e) => void read(e.target.value)} placeholder="strava.com/activities/…" autoComplete="off" autoCapitalize="off" spellCheck={false} aria-describedby="strava-info" />
+        {!!navigator.clipboard?.readText && (
+          <button type="button" className="btn ghost" onClick={() => void paste()}>
+            Coller
+          </button>
+        )}
+      </div>
+      <p id="strava-info" className={state === 'bad' || state === 'short' ? 'form-error' : 'kit-note'} role="status">
+        {state === 'busy'
+          ? 'Lecture du lien…'
+          : state === 'bad'
+            ? 'Ce n’est pas le lien d’une activité Strava.'
+            : state === 'short'
+              ? 'Ce lien court ne dit pas quelle est l’activité. Suivez les étapes de secours, plus bas.'
+              : id
+                ? 'Activité trouvée. Strava peut vous demander de vous connecter : faites-le, puis revenez toucher ce bouton.'
+                : 'Dans Strava : ouvrez la course, « Partager », puis « Copier le lien ». Seul le compte qui a enregistré la course peut la télécharger.'}
+      </p>
+      {id && (
+        <>
+          <a className="btn wide" href={gpxUrl(id)} target="_blank" rel="noopener noreferrer" onClick={opened}>
+            <Icon name="download" /> Télécharger le fichier GPX
+          </a>
+          <button type="button" className="strava-copy" onClick={() => void copy()}>
+            Rien ne se télécharge ? Copier l’adresse
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 function ImportSheet({ athlete, close }: { athlete: Athlete; close: () => void }) {
   const input = useRef<HTMLInputElement>(null);
+  const [gone, setGone] = useState(false);
   return (
     <SheetLayout title="Ajouter une activité" onCancel={close}>
+      <h3 className="sheet-h first">1. Télécharger la course</h3>
+      <StravaLink opened={() => setGone(true)} />
+      <h3 className="sheet-h">2. Choisir le fichier</h3>
       <p className="sheet-lead">
-        Choisissez le fichier <b>GPX</b> ou <b>TCX</b> de la course enregistrée par la montre ou le téléphone de {athlete.first}.
+        {gone ? 'Le fichier est rangé dans Téléchargements.' : `Déjà un fichier GPX ou TCX, de Strava ou de la montre de ${athlete.first} ? Commencez ici.`}
       </p>
-      <button type="button" className="btn wide" onClick={() => input.current?.click()}>
-        <Icon name="download" /> Choisir un ou plusieurs fichiers
+      <button type="button" className={`btn wide${gone ? '' : ' ghost'}`} onClick={() => input.current?.click()}>
+        <Icon name="plus" /> Choisir un ou plusieurs fichiers
       </button>
       {/* Pas de filtre « accept » : l'iPhone grise les fichiers GPX quand il y en a un */}
       <input
@@ -263,12 +346,14 @@ function ImportSheet({ athlete, close }: { athlete: Athlete; close: () => void }
           if (files.length) void importFiles(athlete, files, close);
         }}
       />
-      <h3 className="sheet-h">Depuis Strava</h3>
-      <ol className="steps">
-        <li>Ouvrez strava.com dans le navigateur (l’application Strava ne propose pas l’export) et connectez-vous au compte qui a enregistré la course.</li>
-        <li>Ouvrez l’activité, touchez le menu « … », puis « Exporter le GPX ».</li>
-        <li>Revenez ici et choisissez le fichier, rangé dans Téléchargements.</li>
-      </ol>
+      <details className="strava-help">
+        <summary>Le lien ne fonctionne pas ?</summary>
+        <ol className="steps">
+          <li>Ouvrez strava.com dans le navigateur (l’application Strava ne propose pas l’export) et connectez-vous au compte qui a enregistré la course.</li>
+          <li>Ouvrez l’activité, touchez le menu « … », puis « Exporter le GPX ».</li>
+          <li>Revenez ici et choisissez le fichier, rangé dans Téléchargements.</li>
+        </ol>
+      </details>
       <p className="kit-note">La trace reste sur ce téléphone : elle n’est envoyée ni au club, ni à personne.</p>
     </SheetLayout>
   );
@@ -309,7 +394,7 @@ export function Activities({ athlete }: { athlete: Athlete }) {
           <Icon name="stopwatch" />
           <span className="row-body">
             <b>Ajouter une course Strava ou de la montre</b>
-            <span>Trace, allure, temps par tronçon et meilleurs efforts, à partir du fichier GPX.</span>
+            <span>Trace, allure, temps par tronçon et meilleurs efforts, à partir du lien Strava ou du fichier GPX.</span>
           </span>
           <Icon name="chevronRight" className="chev" />
         </button>

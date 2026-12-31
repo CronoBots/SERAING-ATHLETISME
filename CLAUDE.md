@@ -32,6 +32,7 @@ Le travail se fait sur le PC et dans le cloud : GitHub garde la version de réf�
 - `src/screens/Performance.tsx` : une course d'un athlète, pour tous, d'après les seuls résultats officiels (`aroundOf`, `binsOf`, `clubmatesOf` dans `insights.ts`). Aucune valeur inventée.
 - `src/lib/photo.ts` : photo d'un athlète, gardée sur le téléphone, jamais envoyée.
 - `src/lib/activity.ts` (lecture GPX/TCX et calculs, testé), `src/lib/activities.ts` (mémoire du téléphone) : traces GPS d'enfants, jamais envoyées, jamais dans le dépôt ; pas de fond de carte en ligne, qui révélerait le lieu.
+- `src/lib/strava.ts` : lien Strava collé → téléchargement du GPX dans le navigateur, sans l'API de Strava (payante, et données montrables au seul titulaire). Garder la double barre de `gpxUrl` : sans elle, l'iPhone ouvre l'application Strava.
 - `src/store.ts` : état, lecture et déchiffrement. `src/screens/` : écrans. `src/styles/global.css` : tout le style.
 - `public/data/club.json` : calendrier, horaires, contacts, tenus à la main avec leurs sources. Cross du challenge, adresses et heures de départ (`crossTimes`, `times`) : comité provincial de Liège. `trainingsUntil` : fin de validité des horaires.
 - Carte : `src/lib/maps.ts`, Plans ou Google Maps au choix sur iPhone, Google Maps ailleurs. Chaque rendez-vous de `club.json` a son `address` avec code postal (testé).

@@ -2094,6 +2094,62 @@ polyline[class^='tone-'] {
   margin-bottom: 8px;
 }
 
+.sheet-h.first {
+  margin-top: 0;
+}
+
+/* Lien Strava */
+.strava {
+  display: grid;
+  gap: 8px;
+}
+
+.strava label {
+  font-size: 0.9375rem;
+}
+
+.strava p {
+  margin: 0;
+}
+
+.strava-line {
+  display: flex;
+  gap: 8px;
+}
+
+.strava-line .textinput {
+  flex: 1;
+  min-width: 0;
+}
+
+.strava-line .btn {
+  flex-shrink: 0;
+  padding: 0 16px;
+}
+
+.strava a.btn {
+  text-decoration: none;
+}
+
+.strava-copy {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 0.9375rem;
+}
+
+.strava-help {
+  margin-top: 14px;
+}
+
+.strava-help summary {
+  padding: 11px 0;
+  color: var(--accent);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
 /* Page d'une course */
 .perf-who {
   display: flex;

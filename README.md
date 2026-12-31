@@ -6,7 +6,7 @@ L'application gratuite des athlètes de **Seraing Athlétisme** et de leurs fami
 - **Agenda** : calendrier du mois, cross et compétitions en salle, entraînements du groupe suivi, sac à préparer, export vers le calendrier du téléphone.
 - **Résultats** : ceux des athlètes suivis ou de tout le club ; classement complet de chaque course, par catégorie, avec recherche.
 - **Course d'un athlète** : place, allure, écarts, arrivée, répartition des temps, autres courses, image à partager, d'après les résultats officiels.
-- **Athlète** : chiffres clés, palmarès, progression, objectifs en secondes, course rejouée (simulation, sur le vrai parcours quand l'organisateur publie son plan, et sur une vraie carte à Seraing et à Spa), bilan de saison à partager en image, adversaires réguliers. Activités GPS importées de Strava ou d'une montre (GPX, TCX) : trace, allure, tronçons, meilleurs efforts. Une trace courue à Seraing, Spa, Francorchamps ou Waremme s'affiche sur la carte du lieu, livrée avec l'application. La photo et les traces restent sur le téléphone.
+- **Athlète** : chiffres clés, palmarès, progression, objectifs en secondes, course rejouée (simulation, sur le vrai parcours quand l'organisateur publie son plan, et sur une vraie carte à Seraing et à Spa), bilan de saison à partager en image, adversaires réguliers. Activités GPS importées de Strava ou d'une montre (GPX, TCX ; un lien Strava collé mène droit au téléchargement) : trace, allure, tronçons, meilleurs efforts. Une trace courue à Seraing, Spa, Francorchamps ou Waremme s'affiche sur la carte du lieu, livrée avec l'application. La photo et les traces restent sur le téléphone.
 - **Club** : bilan et podiums de la saison, athlètes, records, secrétariat, liens.
 
 ## Mise en service
