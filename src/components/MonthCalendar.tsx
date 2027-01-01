@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { capital, fromISO, longDate, monthYear, toISO, todayISO } from '../lib/format';
+import { useKept } from '../lib/kept';
 import { hour, trainingsOn } from '../lib/trainings';
 import { navigate } from '../router';
 import type { CalendarEvent, ClubInfo, CompInfo } from '../types';
@@ -16,8 +17,8 @@ interface Item {
 /** Mois en grille : compétitions passées et à venir, entraînements habituels des catégories choisies. */
 export function MonthCalendar({ club, comps, cats }: { club: ClubInfo; comps: CompInfo[]; cats: Set<string> }) {
   const today = todayISO();
-  const [month, setMonth] = useState(today.slice(0, 7));
-  const [day, setDay] = useState(today);
+  const [month, setMonth] = useKept('mois', today.slice(0, 7));
+  const [day, setDay] = useKept('jour', today);
   const itemsOn = useMemo(() => {
     const events = new Map<string, Item[]>();
     const add = (iso: string, item: Item) => events.set(iso, [...(events.get(iso) ?? []), item]);

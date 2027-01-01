@@ -79,6 +79,11 @@ const set = (patch: Partial<State>) => {
   state = { ...state, ...patch };
   listeners.forEach((l) => l());
 };
+// Athlètes suivis changés dans une autre fenêtre de l'application
+if (typeof window !== 'undefined')
+  window.addEventListener('storage', (e) => {
+    if (e.key === FOLLOW && !state.demo) set({ follow: list(e.newValue) });
+  });
 export const getState = () => state;
 export const useStore = () =>
   useSyncExternalStore(
@@ -117,7 +122,14 @@ const file = (name: string) => new URL(`./data/${name}`, document.baseURI).href;
 let copied = false;
 /** Augmenté quand l'accès est retiré : une lecture en cours s'arrête sans rien réafficher. */
 let session = 0;
+/** Ouverture : lecture des copies gardées par le service worker, sans attendre le réseau. */
+let fromCopies = false;
 async function fetchOk(name: string): Promise<Response> {
+  if (fromCopies) {
+    const copy = await caches.match(file(name), { ignoreSearch: true, ignoreVary: true });
+    if (!copy) throw new Error(`${name} : pas de copie`);
+    return copy;
+  }
   const res = await fetch(file(name), { cache: 'no-cache', signal: AbortSignal.timeout?.(25_000) });
   if (!res.ok) throw new Error(`${name} : ${res.status}`);
   if (res.headers.get('x-copie')) copied = true;
@@ -127,6 +139,8 @@ const json = async <T>(name: string): Promise<T> => (await fetchOk(name)).json()
 const secret = async <T>(name: string): Promise<T> => unseal<T>(privateKey!, new Uint8Array(await (await fetchOk(name)).arrayBuffer()));
 
 let recordsHash = '';
+/** Jour du dernier calcul des athlètes : leur catégorie en dépend. */
+let builtOn = '';
 
 async function open(): Promise<'ok' | 'wrong-key' | 'locked'> {
   if (privateKey) return 'ok';
@@ -149,9 +163,10 @@ export interface NewResult {
 function freshResults(): NewResult[] {
   const now = state.athletes.filter((a) => state.follow.includes(a.id)).flatMap((a) => a.races.filter((r) => r.place != null).map((r) => ({ id: `${a.id}@${r.comp.id}`, athlete: a, comp: r.comp })));
   const before = local.get(SEEN);
-  local.set(SEEN, JSON.stringify(now.map((x) => x.id)));
-  if (before == null) return [];
   const seen = new Set(list(before));
+  // Un résultat vu le reste, même si son fichier manque à cette lecture : il n'est pas annoncé deux fois
+  local.set(SEEN, JSON.stringify([...new Set([...seen, ...now.map((x) => x.id)])]));
+  if (before == null) return [];
   return now.filter((x) => !seen.has(x.id));
 }
 
@@ -164,6 +179,18 @@ export function refresh(): Promise<NewResult[]> {
     set({ refreshing: false });
   });
   return running;
+}
+
+/** À l'ouverture : affiche aussitôt ce que le téléphone a déjà. Faux s'il manque quelque chose ; `refresh` suit dans tous les cas. */
+export async function openCopies(): Promise<boolean> {
+  if (state.demo || running || !clubKey || typeof caches === 'undefined') return false;
+  fromCopies = true;
+  running = load().finally(() => {
+    running = null;
+    fromCopies = false;
+  });
+  await running.catch(() => {});
+  return state.status === 'ready';
 }
 
 /** Infos publiques du club : affichées même si les résultats ne peuvent pas être lus. */
@@ -182,25 +209,30 @@ async function load(): Promise<NewResult[]> {
   try {
     [access, index] = await Promise.all([open(), json<Index>('index.json'), publicInfo()]);
   } catch {
-    if (mine !== session) return [];
+    if (mine !== session || fromCopies) return [];
     if (state.status !== 'ready') set({ status: 'offline' });
     else set({ partial: true });
     return [];
   }
   if (state.demo || mine !== session) return [];
   if (access !== 'ok') {
+    if (fromCopies) return [];
     set({ status: access });
     return [];
   }
   const old = new Map(state.index?.comps.map((c) => [c.id, c.revision]));
   const comps = new Map(state.comps);
   const missed = new Set<string>();
+  let changed = false;
   await Promise.all(
     index.comps
       .filter((c) => c.club && (!comps.has(c.id) || old.get(c.id) !== c.revision))
       .map((c) =>
         secret<Comp>(`c/${c.id}.bin`).then(
-          (comp) => comps.set(c.id, tidy(comp)),
+          (comp) => {
+            comps.set(c.id, tidy(comp));
+            changed = true;
+          },
           () => missed.add(c.id),
         ),
       ),
@@ -220,8 +252,18 @@ async function load(): Promise<NewResult[]> {
   const kept = missed.size ? { ...index, comps: index.comps.map((c) => (missed.has(c.id) ? { ...c, revision: -1 } : c)) } : index;
   // Démonstration ouverte pendant la lecture : elle garde l'écran
   if (state.demo || mine !== session) return [];
-  set({ status: 'ready', index: kept, comps, records, partial: failed || copied, athletes: athletesOf(kept, comps) });
-  return freshResults();
+  // Copies incomplètes : le réseau répondra mieux
+  if (fromCopies && missed.size) return [];
+  // Rien de nouveau : mêmes objets, pour que les écrans ne recalculent pas tout (chaque minute, un jour de cross)
+  const day = todayISO();
+  const same = !changed && builtOn === day && state.athletes.length > 0 && JSON.stringify(state.index?.comps) === JSON.stringify(kept.comps);
+  builtOn = day;
+  set(
+    same
+      ? { status: 'ready', index: { ...kept, comps: state.index!.comps }, records, partial: failed || copied }
+      : { status: 'ready', index: kept, comps, records, partial: failed || copied, athletes: athletesOf(kept, comps) },
+  );
+  return fromCopies ? [] : freshResults();
 }
 
 const athletesOf = (index: Index, comps: Map<string, Comp>) =>
@@ -240,9 +282,10 @@ export async function openWith(text: string): Promise<boolean> {
   privateKey = null;
   set({ status: 'loading', demo: false });
   await refresh();
-  if (state.status === 'wrong-key') {
-    // Mauvais lien ouvert sur un téléphone déjà en service : l'ancienne clé reprend
+  if (state.status === 'wrong-key' || (before && before !== k && state.status !== 'ready')) {
+    // Mauvais lien, ou lien impossible à vérifier, sur un téléphone déjà en service : l'ancienne clé reprend
     clubKey = before;
+    privateKey = null;
     if (before && before !== k) await refresh();
     return false;
   }
@@ -256,6 +299,8 @@ export function toggleFollow(id: string): boolean {
   if (!state.demo) {
     local.set(FOLLOW, JSON.stringify(follow));
     if (!on) unmute(id);
+    // Le navigateur est prié de ne pas effacer ces choix quand la place manque
+    else void navigator.storage?.persist?.().catch(() => {});
   }
   set({ follow });
   // Résultats déjà publiés d'un athlète qu'on commence à suivre : pas annoncés comme nouveaux

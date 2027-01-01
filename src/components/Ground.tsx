@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import type { Ground, Layer, Site } from '../lib/sites';
 
 /** Du plan à l'image : échelle, puis décalage. */
@@ -43,8 +43,8 @@ export function paintGround(g: CanvasRenderingContext2D, ground: Ground, [k, dx,
   g.restore();
 }
 
-/** Dans un SVG. */
-export function GroundLayer({ ground, place: [k, dx, dy] }: { ground: Ground; place: Place }) {
+/** Dans un SVG ; redessiné seulement si le plan change, pas à chaque mouvement du doigt sur un graphique. */
+export const GroundLayer = memo(function GroundLayer({ ground, place: [k, dx, dy] }: { ground: Ground; place: Place }) {
   return (
     <g transform={`matrix(${k} 0 0 ${k} ${dx} ${dy})`} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {AREAS.map((name) => (
@@ -59,7 +59,7 @@ export function GroundLayer({ ground, place: [k, dx, dy] }: { ground: Ground; pl
       ))}
     </g>
   );
-}
+});
 
 /** Source obligatoire de la carte. */
 export const MapCredit = () => (

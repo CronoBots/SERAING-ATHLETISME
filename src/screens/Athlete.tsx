@@ -7,7 +7,7 @@ import { Activities } from '../components/Activity';
 import { Replay } from '../components/Replay';
 import { Avatar, Empty, NavBar, Runner, Section, overlay } from '../components/ui';
 import { CLUB } from '../club';
-import { distance, gap, ordinal, pace, plural, seasonDay } from '../lib/format';
+import { de, distance, gap, ordinal, pace, plural, seasonDay } from '../lib/format';
 import { goalsOf, seasonOf, seasonRecap, soloOf, isRound } from '../lib/insights';
 import { type Athlete, catName, rivalsOf } from '../lib/model';
 import { useTrackOf } from '../lib/activities';
@@ -24,7 +24,7 @@ function PhotoButton({ athlete }: { athlete: Athlete }) {
   const ask = () =>
     photo
       ? overlay.actions({
-          title: `Photo de ${athlete.first}`,
+          title: `Photo ${de(athlete.first)}`,
           message: 'Elle reste sur ce téléphone.',
           actions: [
             { label: 'Changer la photo', onSelect: pick },
@@ -33,7 +33,7 @@ function PhotoButton({ athlete }: { athlete: Athlete }) {
         })
       : pick();
   return (
-    <button type="button" className="hero-photo" onClick={ask} aria-label={photo ? `Changer la photo de ${athlete.first}` : `Ajouter une photo de ${athlete.first}, gardée sur ce téléphone`}>
+    <button type="button" className="hero-photo" onClick={ask} aria-label={photo ? `Changer la photo ${de(athlete.first)}` : `Ajouter une photo ${de(athlete.first)}, gardée sur ce téléphone`}>
       <Avatar athlete={athlete} size={76} />
       <span>
         <Icon name="camera" />
@@ -58,7 +58,7 @@ function Rivals({ athlete }: { athlete: Athlete }) {
   const rivals = useMemo(() => rivalsOf(athlete), [athlete]);
   if (!rivals.length) return null;
   return (
-    <Section title="Adversaires réguliers" footer="Croisés au moins deux fois dans la même catégorie. À droite : les courses finies devant, puis derrière.">
+    <Section title="Adversaires réguliers" footer="Croisés au moins deux fois dans la même catégorie. À droite : les courses finies devant, puis derrière.">
       <div className="list">
         {rivals.map((r) => {
           const last = r.meetings[0];
@@ -273,7 +273,7 @@ export function AthleteFile({ athlete }: { athlete: Athlete }) {
       <Activities athlete={athlete} />
       {last?.distance && last.time != null && (
         <Section title="Revoir la course" caption={`${last.comp.title} · ${last.event.title}`}>
-          <Replay race={last} name={athlete.first} track={track} feminine={athlete.sex === 'W'} />
+          <Replay key={last.key} race={last} name={athlete.first} track={track} feminine={athlete.sex === 'W'} />
         </Section>
       )}
       <Section title="Résultats">

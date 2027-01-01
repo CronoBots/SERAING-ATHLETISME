@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Sample, along, at, flat } from '../lib/activity';
 import { type Pt, courseOf, evenly, rounded } from '../lib/courses';
-import { distance, ordinal, time } from '../lib/format';
+import { de, distance, ordinal, time } from '../lib/format';
 import { doneAt, fieldOf, rankAt } from '../lib/insights';
 import type { Race } from '../lib/model';
 import { reducedMotion } from '../lib/motion';
@@ -68,7 +68,8 @@ export function Replay({ race, name, track, feminine }: { race: Race; name: stri
     let raf = 0;
     let before = performance.now();
     const step = (now: number) => {
-      const dt = (now - before) / 1000;
+      // Téléphone verrouillé ou autre application : la course reprend où elle en était
+      const dt = Math.min(0.1, (now - before) / 1000);
       before = now;
       setT((x) => {
         const next = x + dt * Number(speed);
@@ -85,9 +86,11 @@ export function Replay({ race, name, track, feminine }: { race: Race; name: stri
     const el = canvas.current;
     if (!el) return;
     const dpr = Math.min(3, devicePixelRatio || 1);
-    el.width = W * dpr;
-    el.height = H * dpr;
+    const [w, h] = [Math.round(W * dpr), Math.round(H * dpr)];
+    if (el.width !== w || el.height !== h) [el.width, el.height] = [w, h];
     const g = el.getContext('2d')!;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, w, h);
     const css = getComputedStyle(el);
     const color = (v: string) => css.getPropertyValue(v).trim();
     if (ground) {
@@ -153,23 +156,29 @@ export function Replay({ race, name, track, feminine }: { race: Race; name: stri
         g.stroke();
       }
     };
-    for (const x of [...field].reverse())
+    for (let i = field.length - 1; i >= 0; i--) {
+      const x = field[i];
       if (x.row !== race.row) {
         const first = x.pos === 1;
         dot(doneAt(t, x.row.time!), first ? 6 : 4, first ? '#f5b301' : ground ? '#0b0b0c' : color('--text-2'), first ? (ground ? '#0b0b0c' : color('--card')) : ground ? '#fff' : undefined);
       }
+    }
     dot(own(t), 8, color('--accent-fill'), '#fff');
   }, [t, theme, field, points, line, H, course, race, track, own, ground, place]);
 
-  if (field.length < 2 || race.time == null || !race.distance) return null;
+  const speeds = useMemo(() => <Segmented ariaLabel="Vitesse de lecture" value={speed} onChange={setSpeed} options={SPEEDS.map((s) => ({ id: s, label: `×${s}` }))} />, [speed]);
+
+  if (field.length < 2 || race.place == null || race.time == null || !race.distance) return null;
   const here = Math.round(own(t) * race.distance);
   const front = Math.round(doneAt(t, lead) * race.distance);
-  const rank = rankAt(race, t, own(t));
+  const rank = rankAt(race, t, own(t), field);
   const status =
     t === 0
       ? 'Touchez lecture pour voir la course'
       : t >= race.time
         ? `${name} est à l’arrivée : ${ordinal(race.place!, feminine)} en ${time(race.time)}`
+        : t >= lead
+          ? `${name} est à ${Math.max(1, race.distance - here)}\u00a0m de l’arrivée`
         : rank === 1
           ? `${name} court en tête`
           : front - here > 0
@@ -203,13 +212,13 @@ export function Replay({ race, name, track, feminine }: { race: Race; name: stri
           </svg>
         </button>
         <div className="grow">
-          <input type="range" min={0} max={Math.ceil(last * 2) / 2} step={0.5} value={t} onChange={(e) => (setOn(false), setT(Math.min(last, Number(e.target.value))))} aria-label="Moment de la course" style={{ '--p': `${(t / last) * 100}%` } as React.CSSProperties} />
+          <input type="range" min={0} max={Math.ceil(last * 2) / 2} step={0.5} value={t} onChange={(e) => (setOn(false), setT(Math.min(last, Number(e.target.value))))} aria-label="Moment de la course" aria-valuetext={time(t)} style={{ '--p': `${(t / last) * 100}%` } as React.CSSProperties} />
           <p>
             {status}
           </p>
         </div>
       </div>
-      <Segmented ariaLabel="Vitesse de lecture" value={speed} onChange={setSpeed} options={SPEEDS.map((s) => ({ id: s, label: `×${s}` }))} />
+      {speeds}
       <p className="replay-key">
         <i style={{ background: 'var(--accent-fill)' }} /> {name}
         <i style={{ background: '#f5b301' }} /> Première place
@@ -219,7 +228,7 @@ export function Replay({ race, name, track, feminine }: { race: Race; name: stri
         <Icon name="info" />
         <span>
           {track
-            ? `Parcours et allure de ${name} d’après sa trace GPS. Les autres avancent à allure régulière, calculée sur leur temps final : la position en course est donc une estimation, seule la place à l’arrivée est officielle. `
+            ? `Parcours et allure ${de(name)} d’après sa trace GPS. Les autres avancent à allure régulière, calculée sur leur temps final : la position en course est donc une estimation, seule la place à l’arrivée est officielle. `
             : 'Simulation à allure régulière, calculée sur le temps final de chacun : la position affichée en course est donc celle de l’arrivée, pas l’ordre réel en chemin. '}
           {track ? site && <><MapCredit />. La trace ne quitte pas ce téléphone.</> : course.official && course.gps ? (
             'Parcours relevé par GPS le jour de la course.'

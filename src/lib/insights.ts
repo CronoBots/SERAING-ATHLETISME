@@ -128,7 +128,7 @@ export interface Bin {
 /** Nombre d'arrivées par tranche de temps ronde : 5, 10, 15, 30 secondes ou plus. */
 export function binsOf(race: Race, max = 14): Bin[] {
   const times = fieldOf(race).map((x) => x.row.time).filter((t): t is number => t != null);
-  if (race.time == null || times.length < 5) return [];
+  if (race.place == null || race.time == null || times.length < 5) return [];
   const [lo, hi] = [Math.min(...times), Math.max(...times)];
   const size = [5, 10, 15, 30, 60, 120, 300].find((s) => Math.floor(hi / s) - Math.floor(lo / s) < max) ?? 600;
   const first = Math.floor(lo / size);
@@ -148,10 +148,10 @@ export const clubmatesOf = (race: Race, athletes: Athlete[], self: string) =>
  * Position estimée à l'instant `t` : `part` est la part du parcours faite par l'athlète, les autres avancent à l'allure
  * régulière de leur temps final. À l'arrivée, c'est la place officielle. `null` au départ, où tout le monde est à égalité.
  */
-export function rankAt(race: Race, t: number, part: number): number | null {
+export function rankAt(race: Race, t: number, part: number, field = fieldOf(race)): number | null {
   if (t <= 0 || race.place == null || race.time == null) return null;
   if (part >= 1 || t >= race.time) return race.place;
   // Sans trace, l'égalité de calcul se joue au temps final
-  const ahead = fieldOf(race).filter((x) => x.row !== race.row && x.row.time != null && doneAt(t, x.row.time) > part + 1e-9);
+  const ahead = field.filter((x) => x.row !== race.row && x.row.time != null && doneAt(t, x.row.time) > part + 1e-9);
   return ahead.length + 1;
 }

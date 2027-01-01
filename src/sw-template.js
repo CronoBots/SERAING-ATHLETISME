@@ -21,7 +21,15 @@ self.addEventListener('install', (event) => {
       .open(CACHE)
       // Fichiers relus sur le serveur, pas dans la copie du navigateur (gardée 10 minutes) : une nouvelle version
       // ne doit pas garder l'ancien manifeste ni l'ancienne icône
-      .then((cache) => cache.addAll(PRECACHE.map((u) => new Request(new URL(u, self.location).href, { cache: 'reload' }))))
+      .then((cache) => {
+        const url = (u) => new URL(u, self.location).href;
+        // Nom avec empreinte : le contenu ne change jamais, une copie déjà sur le téléphone est reprise (polices, plans)
+        const fixed = (u) => u.startsWith('./assets/');
+        return Promise.all([
+          cache.addAll(PRECACHE.filter((u) => !fixed(u)).map((u) => new Request(url(u), { cache: 'reload' }))),
+          ...PRECACHE.filter(fixed).map((u) => caches.match(url(u), ANY).then((have) => (have ? cache.put(url(u), have) : cache.add(url(u))))),
+        ]);
+      })
       .then(() => self.skipWaiting()),
   );
 });

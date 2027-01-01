@@ -96,8 +96,19 @@ describe('Statistiques', () => {
     bad[0] = [0, 50.004, 5, null, null];
     expect(along(parseTrack(gpx(bad)).samples).pop()).toBeCloseTo(3.9 * 399, -1);
   });
+  it('retire les premiers points restés loin de la course, et ne relie pas une course non classée', () => {
+    for (const n of [1, 2, 3]) {
+      const late = run(360, () => 4);
+      for (let i = 0; i < n; i++) late[i] = [i, 50.02, 5, null, null];
+      const { samples } = parseTrack(gpx(late));
+      expect(samples.length).toBeGreaterThan(350);
+      expect(Math.abs(along(samples).pop()! - 1440)).toBeLessThan(20);
+    }
+    const out = { key: 'x', time: 640, distance: 2550, place: null, relay: false, comp: { date: '2026-11-22' } } as unknown as Race;
+    expect(matchRace({ start: new Date(T0).toISOString(), samples: run(640, () => 4) }, [out])).toBeNull();
+  });
   it('relie la bonne course quand il y en a deux le même jour, et cale la trace sur le chrono', () => {
-    const race = (key: string, time: number, distance: number) => ({ key, time, distance, relay: false, comp: { date: '2026-11-22' } }) as unknown as Race;
+    const race = (key: string, time: number, distance: number) => ({ key, time, distance, place: 3, relay: false, comp: { date: '2026-11-22' } }) as unknown as Race;
     const both = [race('court', 640, 2550), race('long', 1640, 6550)];
     const start = new Date(T0).toISOString();
     expect(matchRace({ start, samples: run(1640, () => 4) }, both)?.race.key).toBe('long');

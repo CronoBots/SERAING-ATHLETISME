@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { CLUB } from '../club';
 import { AthleteRow, HeadActions } from '../components/bits';
 import { useWide } from '../components/Desk';
@@ -36,7 +36,7 @@ function Fold({ icon, title, sub, children }: { icon: IconName; title: string; s
 }
 
 function Medals({ athletes, season }: { athletes: Athlete[]; season: string }) {
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useKept('podiums', false);
   const table = useMemo(() => medalTable(athletes, season), [athletes, season]);
   if (!table.length) return null;
   return (

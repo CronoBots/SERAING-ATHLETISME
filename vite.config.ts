@@ -41,6 +41,8 @@ function serviceWorkerPlugin(): Plugin {
       }
       // Une nouvelle version des données (data/) ne force pas le retéléchargement de toute l'application
       for (const f of publicFiles) if (!/^data\//.test(f)) hash.update(readFileSync(join(publicDir, f)));
+      // La page et le service worker aussi : sinon un changement d'eux seuls n'arrivait pas hors connexion
+      for (const f of ['index.html', 'src/sw-template.js']) hash.update(readFileSync(join(process.cwd(), f)));
       const version = hash.digest('hex').slice(0, 12);
       const template = readFileSync(join(process.cwd(), 'src', 'sw-template.js'), 'utf8');
       const source = template

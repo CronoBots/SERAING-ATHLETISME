@@ -2,7 +2,7 @@ import { type PointerEvent, useEffect, useId, useMemo, useRef, useState } from '
 import { addActivity, useActivities, twinOf } from '../lib/activities';
 import { type Activity, type Curve, type Sample, along, at, dayOf, flat, matchRace, parseTrack, statsOf } from '../lib/activity';
 import { type Pt, evenly } from '../lib/courses';
-import { plural, capital, dayMonth, distance, fromISO, time } from '../lib/format';
+import { plural, capital, dayMonth, de, first, distance, fromISO, time } from '../lib/format';
 import type { Athlete } from '../lib/model';
 import { siteOf } from '../lib/sites';
 import { activityId, findActivity, gpxUrl, shortLink } from '../lib/strava';
@@ -237,7 +237,10 @@ async function importFiles(athlete: Athlete, files: File[], close: () => void) {
   if (added.length) close();
   if (error) overlay.toast(added.length ? `${plural(added.length, 'activité ajoutée', 'activités ajoutées')}. Un fichier refusé : ${error}` : error, '⚠️');
   else if (twin) overlay.toast(`Cette trace est aussi enregistrée chez ${twin} : vérifiez que c’est le bon athlète`, '⚠️');
-  else if (added.length > 1) overlay.toast(`${plural(added.length, 'activité')} ajoutées, dont ${added.filter((x) => x.title).length} reliées à un résultat officiel`, '👟');
+  else if (added.length > 1) {
+    const linked = added.filter((x) => x.title).length;
+    overlay.toast(`${plural(added.length, 'activité')} ajoutées${linked ? `, dont ${linked} ${linked > 1 ? 'reliées' : 'reliée'} à un résultat officiel` : ''}`, '👟');
+  }
   else overlay.toast(added[0].title ? `Reliée au résultat officiel : ${added[0].title}` : 'Activité ajoutée', '👟');
   if (added.length === 1) navigate(`/activite/${athlete.id}/${added[0].id}`);
 }
@@ -329,7 +332,7 @@ function ImportSheet({ athlete, close }: { athlete: Athlete; close: () => void }
       <StravaLink opened={() => setGone(true)} />
       <h3 className="sheet-h">2. Choisir le fichier</h3>
       <p className="sheet-lead">
-        {gone ? 'Le fichier est rangé dans Téléchargements.' : `Déjà un fichier GPX ou TCX, de Strava ou de la montre de ${athlete.first} ? Commencez ici.`}
+        {gone ? 'Le fichier est rangé dans Téléchargements.' : `Déjà un fichier GPX ou TCX, de Strava ou de la montre ${de(athlete.first)}\u00a0? Commencez ici.`}
       </p>
       <button type="button" className={`btn wide${gone ? '' : ' ghost'}`} onClick={() => input.current?.click()}>
         <Icon name="plus" /> Choisir un ou plusieurs fichiers
@@ -403,4 +406,4 @@ export function Activities({ athlete }: { athlete: Athlete }) {
   );
 }
 
-export const longDay = (iso: string) => capital(fromISO(dayOf(iso)).toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+export const longDay = (iso: string) => capital(first(fromISO(dayOf(iso)).toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })));

@@ -26,11 +26,27 @@ function write(list: Activity[]) {
   cache = list;
   listeners.forEach((l) => l());
 }
-export const addActivity = (a: Activity) => write([a, ...read().filter((x) => !(x.athlete === a.athlete && x.start === a.start))]);
+/** Relu avant chaque changement : une autre fenêtre ouverte a pu ajouter une trace. */
+const fresh = () => {
+  cache = null;
+  return read();
+};
+if (typeof window !== 'undefined')
+  window.addEventListener('storage', (e) => {
+    if (e.key !== KEY && e.key !== null) return;
+    cache = null;
+    listeners.forEach((l) => l());
+  });
+/** Le même fichier ajouté deux fois remplace la trace et garde le nom choisi. */
+export const addActivity = (a: Activity) => {
+  const twin = (x: Activity) => x.athlete === a.athlete && x.start === a.start;
+  const list = fresh();
+  write([{ ...a, name: list.find(twin)?.name ?? a.name }, ...list.filter((x) => !twin(x))]);
+};
 /** La même trace peut exister chez deux enfants, avec le même identifiant : l'athlète compte aussi. */
 const same = (a: Activity) => (x: Activity) => x.athlete === a.athlete && x.id === a.id;
-export const renameActivity = (a: Activity, name: string) => write(read().map((x) => (same(a)(x) ? { ...x, name } : x)));
-export const removeActivity = (a: Activity) => write(read().filter((x) => !same(a)(x)));
+export const renameActivity = (a: Activity, name: string) => write(fresh().map((x) => (same(a)(x) ? { ...x, name } : x)));
+export const removeActivity = (a: Activity) => write(fresh().filter((x) => !same(a)(x)));
 /** Autre athlète qui a déjà une trace partie à la même seconde. */
 export const twinOf = (athlete: string, start: string) => read().find((x) => x.start === start && x.athlete !== athlete)?.athlete;
 export const hasActivities = () => read().length > 0;

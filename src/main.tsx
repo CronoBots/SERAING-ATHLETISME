@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { initTheme } from './lib/theme';
-import { getState, keyFrom, openWith, startDemo } from './store';
+import { getState, keyFrom, openWith, openCopies, startDemo } from './store';
 import { runRefresh } from './components/bits';
 import '@fontsource/barlow/latin-400.css';
 import '@fontsource/barlow/latin-500.css';
@@ -26,7 +26,11 @@ if (key || demo)
     /* adresse inchangée */
   }
 
-const first = demo ? Promise.resolve(startDemo()) : key ? openWith(key) : runRefresh(true);
+const first = demo ? Promise.resolve(startDemo()) : key ? openWith(key) : openCopies().then((ready) => {
+        // Déjà lu sur le téléphone : l'écran s'ouvre, le réseau met à jour ensuite
+        const update = runRefresh(true);
+        return ready ? undefined : update;
+      });
 const fonts = Promise.allSettled(['400 16px Barlow', '600 16px Barlow', '700 16px "Barlow Condensed"', '800 16px "Barlow Condensed"'].map((f) => document.fonts.load(f)));
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -68,7 +72,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureConte
     }
     if (done) return;
     done = true;
-    const reload = () => document.visibilityState === 'hidden' && location.reload();
+    // Une fenêtre ouverte (ajout d'une course, pendant le passage chez Strava) n'est pas perdue : ce sera la fois suivante
+    const reload = () => document.visibilityState === 'hidden' && !document.querySelector('.sheet, .action-sheet') && location.reload();
     document.addEventListener('visibilitychange', reload);
     reload();
   });

@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { capital, countdown, dateRange } from '../lib/format';
+import { capital, eventWhen, dateRange } from '../lib/format';
 import { calendarFile } from '../lib/ics';
 import { followed, getState } from '../store';
 import { appleMaps, googleMaps, hasApplePlans, whereOf } from '../lib/maps';
@@ -99,7 +99,7 @@ export function openEvent(e: CalendarEvent) {
         <div>
           <h3>{e.name}</h3>
           <p className="muted">{capital(dateRange(e.start, e.end))}</p>
-          <span className="badge">{countdown(e.start)}</span>
+          <span className="badge">{eventWhen(e)}</span>
         </div>
       </div>
       {e.note && <p className="callout">{e.note}</p>}

@@ -38,6 +38,8 @@ Le travail se fait sur le PC et dans le cloud : GitHub garde la version de réf�
 - Carte : `src/lib/maps.ts`, Plans ou Google Maps au choix sur iPhone, Google Maps ailleurs. Chaque rendez-vous de `club.json` a son `address` avec code postal (testé).
 - `src/lib/kept.ts` : onglet, catégorie et recherche retrouvés au retour. `src/sw-template.js` : hors connexion ; une copie rendue faute de réseau porte l'en-tête `x-copie`. `index.json` garde le compte des lignes (`counts`) : le robot refuse une page nettement plus pauvre.
 - Notifications : `src/lib/messages.ts` (textes et destinataires, testé), `src/lib/push.ts` (téléphone), `scripts/prevenir.mjs` (envoi), `supabase/` (base partagée avec d'autres applications : ne toucher qu'aux objets `sa_`).
+- Ouverture : `openCopies` (`src/store.ts`) affiche d'abord les copies du téléphone, puis `refresh` lit le réseau (testé).
+- Un test ne lance jamais `prevenir.mjs envoyer` dans le dossier du projet : pendant une relève, `envoi.bin` contient de vrais messages.
 - `.github/workflows/site.yml` : relève, tests, publication, envoi des notifications. `relais.yml`, `scripts/relais.mjs` : la veille et le jour d'un cross, lance `site.yml` à l'heure, car GitHub saute ou retarde les passages programmés (testé).
 
 ## Avant de livrer

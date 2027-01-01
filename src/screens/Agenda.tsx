@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { EventRow, HeadActions, upcoming } from '../components/bits';
 import { useWide } from '../components/Desk';
 import { Kit, downloadCalendar } from '../components/EventSheet';
@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon';
 import { MonthCalendar } from '../components/MonthCalendar';
 import { Empty, NavBar, Section, Segmented } from '../components/ui';
 import { WEEKDAYS, capital, todayISO } from '../lib/format';
+import { useKept } from '../lib/kept';
 import { hour, outdated } from '../lib/trainings';
 import { navigate } from '../router';
 import { followed, useStore } from '../store';
@@ -18,7 +19,7 @@ export function Trainings() {
   const has = (g: TrainingGroup) => mine.some((a) => g.cats.includes(a.cat));
   const groups = [...(s.club?.trainings ?? [])].sort((a, b) => Number(has(b)) - Number(has(a)));
   const who = (i: number) => mine.filter((a) => groups[i].cats.includes(a.cat)).map((a) => a.first);
-  const [i, setAt] = useState(0);
+  const [i, setAt] = useKept('groupe', 0);
   if (!s.club || !groups.length) return null;
   const g = groups[i];
   const names = who(i);
@@ -61,8 +62,8 @@ export function Agenda() {
   const s = useStore();
   const { club } = s;
   const wide = useWide();
-  const [kind, setKind] = useState<'all' | 'cross' | 'indoor'>('all');
-  const [all, setAll] = useState(false);
+  const [kind, setKind] = useKept<'all' | 'cross' | 'indoor'>('genre', 'all');
+  const [all, setAll] = useKept('tout', false);
   const today = todayISO();
   const events = upcoming(club?.calendar ?? [], today).filter((e) => kind === 'all' || e.kind === kind);
   const shown = all ? events : events.slice(0, FEW);

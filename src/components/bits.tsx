@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { type Athlete, type Race, catName, catSex } from '../lib/model';
 import type { CalendarEvent, CompInfo } from '../types';
-import { capital, countdown, dateRange, fromISO, gap, monthShort, pace, place, plural, seasonDay, time, weekday } from '../lib/format';
+import { capital, eventWhen, dateRange, fromISO, gap, monthShort, pace, place, plural, seasonDay, time, weekday } from '../lib/format';
 import { navigate } from '../router';
 import { type State, followed, getState, refresh, select, toggleFollow, useStore } from '../store';
 import { haptic } from '../lib/motion';
@@ -115,7 +115,7 @@ export function AthleteChips({ current }: { current: Athlete }) {
 }
 export const selectedAthlete = (s: State) => s.athletes.find((a) => a.id === s.selected) ?? followed(s)[0];
 
-const STATUS: Record<string, string> = { DNF: 'Abandon', DQ: 'Disqualifié', DSQ: 'Disqualifié', DNS: 'Absent' };
+const STATUS: Record<string, string> = { DNF: 'Abandon', DQ: 'Disq.', DSQ: 'Disq.', DNS: 'Forfait' };
 export const statusLabel = (s?: string) => (s ? (STATUS[s] ?? 'Non classé') : '');
 
 /** Points de catégorie gagnés depuis la course précédente. Un recul ne s'affiche pas : ce sont des enfants. */
@@ -164,7 +164,7 @@ export function EventRow({ event, today }: { event: CalendarEvent; today: string
         <span className="row-title">{event.name}</span>
         <span className="row-sub">{[event.end ? dateRange(event.start, event.end) : capital(weekday(event.start)), event.place].join(' · ')}</span>
         <span className="tl-badges">
-          <span className="badge soon">{countdown(event.start, today)}</span>
+          <span className="badge soon">{eventWhen(event, today)}</span>
           <span className="badge">{KINDS[event.kind]}</span>
         </span>
       </span>

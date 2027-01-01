@@ -36,9 +36,13 @@ export function parseTrack(xml: string): { start: string; samples: Sample[] } {
   }
   if (raw.length < 10) throw new Error(blocks?.length ? 'Ce fichier ne contient pas les heures de passage : c’est un itinéraire, pas une course enregistrée.' : 'Aucune trace GPS dans ce fichier.');
   raw.sort((a, b) => a.at - b.at);
-  // Premier point faux, loin de la course : les suivants le contredisent et s'accordent entre eux
+  // Premiers points faux, loin de la course (dernière position connue de la montre) : les suivants les contredisent et s'accordent entre eux
   const jump = (a: number, b: number) => metres(raw[a].s, raw[b].s) / Math.max(0.5, (raw[b].at - raw[a].at) / 1000) > 12;
-  while (raw.length > 10 && jump(0, 1) && jump(0, 2) && !jump(1, 2)) raw.shift();
+  for (let turn = 0; turn < 3; turn++) {
+    const k = raw.slice(0, 11).findIndex((_, i) => i > 0 && i + 1 < raw.length && jump(i - 1, i) && jump(i - 1, i + 1) && !jump(i, i + 1));
+    if (k < 1 || raw.length - k < 10) break;
+    raw.splice(0, k);
+  }
   const t0 = raw[0].at;
   const samples: Sample[] = [];
   for (const { at, s } of raw) {
@@ -311,7 +315,7 @@ export function onClock(s: Sample[], official: number): Sample[] {
 /** La course officielle du même jour qui correspond à l'enregistrement ; `exact` : la montre et le chrono officiel sont d'accord. */
 export function matchRace(a: Pick<Activity, 'start' | 'samples'>, races: Race[]): { race: Race; samples: Sample[]; exact: boolean } | null {
   const found = races.flatMap((race) => {
-    if (race.relay || race.time == null || !race.distance || race.comp.date !== dayOf(a.start)) return [];
+    if (race.relay || race.place == null || race.time == null || !race.distance || race.comp.date !== dayOf(a.start)) return [];
     const samples = raceWindow(a.samples, race.time, race.distance);
     if (!samples) return [];
     const run = along(samples);

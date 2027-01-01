@@ -12,6 +12,7 @@ const monthYearShort = (iso: string) => `${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
  */
 export function ProgressChart({ races, feminine }: { races: Race[]; feminine?: boolean }) {
   const pts = races.filter((r) => !r.relay && r.beaten != null).reverse();
+  const empty = pts.length < 2;
   const box = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(340);
   const [on, setOn] = useState<number | null>(null);
@@ -21,8 +22,8 @@ export function ProgressChart({ races, feminine }: { races: Race[]; feminine?: b
     const ro = new ResizeObserver(() => setW(Math.max(240, el.clientWidth)));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-  if (pts.length < 2) return null;
+  }, [empty]);
+  if (empty) return null;
   const manySeasons = new Set(pts.map((p) => seasonOf(p.comp.date))).size > 1;
   const H = 190;
   const [l, r, t, b] = [34, 26, 26, 28];

@@ -63,7 +63,7 @@ const latest = () => target ?? current;
 
 function show(next: Route, kind: NavKind, animate = true, spot: Spot = { y: 0 }) {
   if (kind === 'push' && isRoot(next) && isRoot(latest())) kind = 'tab';
-  arrive(kind === 'back');
+  arrive(kind === 'back', next.raw);
   if (!animate || !canTransition()) {
     target = null;
     current = next;

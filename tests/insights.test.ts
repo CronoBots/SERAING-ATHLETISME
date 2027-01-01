@@ -60,6 +60,10 @@ describe('Progression et objectifs', () => {
     expect([rankAt(last, 100, 0.9), rankAt(last, 100, 0.01), rankAt(last, last.time!, 1)]).toEqual([1, 21, 6]);
   });
 
+  it('n’échoue pas pour un temps sans place', () => {
+    expect(binsOf({ ...last, place: null, time: 9999 })).toEqual([]);
+  });
+
   it('compte les podiums du club', () => {
     const d = demoData(new Date('2026-12-29T12:00:00'));
     const table = medalTable(buildAthletes(d.index.comps.map((c) => ({ info: c, comp: d.comps.get(c.id)! }))), '2026/27');

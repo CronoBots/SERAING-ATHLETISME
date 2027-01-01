@@ -77,7 +77,7 @@ function Detail({ athlete, race }: { athlete: Athlete; race: Race }) {
   if (race.distance) facts.push(['Distance', distance(race.distance)]);
   if (done) facts.push([race.relay ? 'Temps de l’équipe' : 'Temps officiel', time(race.time)]);
   if (done && race.distance) facts.push(['Allure moyenne', pace(race.time!, race.distance).replace('/km', ''), '/km'], ['Vitesse', (race.distance / race.time! * 3.6).toFixed(1).replace('.', ','), 'km/h']);
-  if (race.gap) facts.push(['Écart avec le 1er', gap(race.gap)]);
+  if (race.gap) facts.push([`Écart avec ${womanWins(race) ? 'la 1re' : 'le 1er'}`, gap(race.gap)]);
   if (race.beaten != null && !race.relay) facts.push(['Derrière', `${race.beaten}`, '%']);
   if (race.overall != null && race.of !== race.overallOf) facts.push(['Au général', ordinal(race.overall, athlete.sex === 'W'), `sur ${race.overallOf}`]);
 
@@ -193,7 +193,7 @@ function Detail({ athlete, race }: { athlete: Athlete; race: Race }) {
       )}
       {done && !race.relay && <Spread race={race} name={athlete.first} />}
       {solo.length > 1 && !race.relay && (
-        <Section title="Ses autres courses" footer="La barre montre la part de la catégorie finie derrière. Chaque cross a sa distance et son terrain : les allures se comparent avec prudence.">
+        <Section title="Toutes ses courses" footer="La barre montre la part de la catégorie finie derrière. Chaque cross a sa distance et son terrain : les allures se comparent avec prudence.">
           <div className="list">
             {solo.map((r) => (
               <button type="button" className={`row compare${r.key === race.key ? ' me' : ''}`} key={r.key} aria-current={r.key === race.key || undefined} onClick={() => navigate(perfPath(athlete.id, r))}>

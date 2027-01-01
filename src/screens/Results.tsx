@@ -378,7 +378,7 @@ export function RaceScreen({ comp: compId, id }: { comp: string; id: string }) {
         {found.length > shown.length && (
           <>
             <button type="button" className="btn secondary block" style={{ marginTop: 14 }} onClick={() => setAll(true)}>
-              Voir les {found.length - shown.length} suivants
+              {found.length - shown.length > 1 ? `Voir les ${found.length - shown.length} suivants` : 'Voir la dernière ligne'}
             </button>
             {oursBelow.length > 0 && (
               <Section title="Plus loin, du club">

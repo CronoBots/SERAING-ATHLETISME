@@ -213,7 +213,7 @@ p,
   width: 100%;
   max-width: 760px;
   margin: 0 auto;
-  padding: 16px calc(16px + var(--safe-right)) calc(var(--tabbar-h) + var(--tabbar-gap) + 28px) calc(16px + var(--safe-left));
+  padding: 16px calc(16px + var(--safe-right)) calc(var(--tabbar-h) + var(--tabbar-gap) + 66px) calc(16px + var(--safe-left));
 }
 
 .page.wide {
@@ -419,6 +419,25 @@ p,
   font-weight: 500;
 }
 
+/* Zone à toucher d'au moins 44 px, sans grossir le dessin */
+.refresh-btn,
+.segmented button,
+.demo-bar button {
+  position: relative;
+}
+
+.refresh-btn::before,
+.segmented button::before,
+.demo-bar button::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.refresh-btn::before {
+  inset: -3px;
+}
+
 .refresh-btn {
   display: grid;
   place-items: center;
@@ -527,7 +546,8 @@ p,
 }
 
 .section-link {
-  min-height: 36px;
+  min-height: 44px;
+  margin: -4px 0;
   padding: 0 4px;
   border: 0;
   background: none;
@@ -749,6 +769,19 @@ a.row:active {
 
 .place-3 {
   background: var(--bronze-bg);
+}
+
+/* Grand texte sur un petit écran : le temps passe sous le nom, au lieu de le couper */
+.race-line {
+  flex-wrap: wrap;
+}
+
+.race-line .row-body {
+  min-width: 6.2rem;
+}
+
+.race-line .result-time {
+  margin-left: auto;
 }
 
 .race-line .place-pill {
@@ -975,6 +1008,7 @@ a.row:active {
 }
 
 .search-field + *,
+.search-field + .chips,
 .segmented + .chips {
   margin-top: 14px;
 }
@@ -1051,7 +1085,7 @@ a.row:active {
 
 .chip {
   flex-shrink: 0;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
@@ -1076,7 +1110,7 @@ a.row:active {
   align-items: center;
   flex-shrink: 0;
   gap: 8px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 14px 0 6px;
   border: 0;
   border-radius: 999px;
@@ -1342,6 +1376,9 @@ a.row:active {
 }
 
 .keys button {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
   padding: 12px;
   border: 0;
   border-radius: 13px;
@@ -1583,8 +1620,8 @@ a.row:active {
 
 .replay input {
   width: 100%;
-  height: 24px;
-  margin: 0;
+  height: 44px;
+  margin: -10px 0;
   appearance: none;
   background: linear-gradient(90deg, var(--accent-fill) var(--p), var(--fill-2) var(--p)) center / 100% 5px no-repeat;
 }
@@ -1918,8 +1955,8 @@ polyline[class^='tone-'] {
 }
 
 .act-stats {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
+  display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 14px 12px;
   margin: 0;
@@ -1946,7 +1983,7 @@ polyline[class^='tone-'] {
 
 .lap {
   display: grid;
-  grid-template-columns: 66px 44px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(66px, 4.6rem) minmax(44px, 2.8rem) minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   min-height: 34px;
@@ -2996,12 +3033,8 @@ polyline[class^='tone-'] {
   align-items: flex-start;
 }
 
-.kit,
-.steps {
-  margin: 0;
-}
-
 .kit {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -3022,10 +3055,6 @@ polyline[class^='tone-'] {
 
 .card.steps {
   padding-left: 36px;
-}
-
-.steps li + li {
-  margin-top: 8px;
 }
 
 .about p {

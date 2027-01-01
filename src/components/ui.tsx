@@ -290,6 +290,12 @@ function useDialogFocus(ref: { current: HTMLElement | null }, first?: () => HTML
       // Après le démontage, le temps que la page redevienne atteignable (root.inert retiré)
       requestAnimationFrame(() => {
         if (opener?.isConnected && !opener.closest('[inert]')) opener.focus({ preventScroll: true });
+        else if (!opener?.isConnected && (!document.activeElement || document.activeElement === document.body)) {
+          // Page ouverte depuis une fenêtre (résultat de recherche) : le focus passe à son titre
+          const h = document.querySelector<HTMLElement>('.main h1');
+          h?.setAttribute('tabindex', '-1');
+          h?.focus({ preventScroll: true });
+        }
       });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
