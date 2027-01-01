@@ -13,7 +13,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { publicKeyOf, seal } from '../src/lib/coffre.ts';
-import { newsMessages, reminderMoment, reminders, resultMessages } from '../src/lib/messages.ts';
+import { clock, isNight, newsMessages, reminderMoment, reminders, resultMessages } from '../src/lib/messages.ts';
 import { countsOf, parseCompetition, parseIndex, poorer } from './abtiming.mjs';
 import { prepare } from './prevenir.mjs';
 import { RECORDS, SITE, parseFeed, parseRecords } from './siteclub.mjs';
@@ -152,8 +152,9 @@ if (notify)
   try {
     const asked = notify.split('=')[1];
     const when = asked === 'auto' ? reminderMoment(new Date()) : asked;
-    if (when) messages.push(...reminders(read('club.json'), brussels(when === 'veille' ? 1 : 0), when));
-    await prepare(messages);
+    if (when) messages.push(...reminders(read('club.json'), brussels(when === 'veille' ? 1 : 0), when, clock(new Date())));
+    if (asked === 'auto' && isNight(new Date())) retryLater();
+    else await prepare(messages);
   } catch (e) {
     retryLater();
     console.error(e.message);

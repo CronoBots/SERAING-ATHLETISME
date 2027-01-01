@@ -52,6 +52,17 @@ export async function prepare(messages) {
   console.log(`Notifications : ${messages.length} message(s) préparé(s).`);
 }
 
+/** Trois essais en cas de panne passagère (réseau, 429, 5xx) : un message réservé et non parti serait perdu. */
+export async function patient(send, pause = 4000) {
+  for (let n = 1; ; n++)
+    try {
+      return await send();
+    } catch (e) {
+      if (n === 3 || (e.statusCode && e.statusCode !== 429 && e.statusCode < 500)) throw e;
+      await new Promise((r) => setTimeout(r, n * pause));
+    }
+}
+
 const hash = (id) => createHash('sha256').update(id).digest('hex').slice(0, 40);
 
 /** Essai vers un seul téléphone : jamais vers toutes les familles. */
@@ -73,7 +84,7 @@ async function trial(code) {
 
 async function send() {
   if (!existsSync(FILE)) return console.log('Notifications : rien à envoyer.');
-  const { cipher, publicKey, privateKey, subs } = await robot('acces');
+  const { cipher, publicKey, privateKey, subs } = await patient(() => robot('acces'));
   const all = unlock(cipher, readFileSync(FILE));
   // Déjà envoyés à un passage précédent : écartés
   const fresh = new Set();
@@ -86,7 +97,7 @@ async function send() {
     for (const m of messagesFor(s, messages)) {
       const payload = JSON.stringify({ title: m.title, body: m.body, url: m.url, tag: hash(m.id).slice(0, 16) });
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 6 * 3600, urgency: 'high', timeout: 15_000 });
+        await patient(() => webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 6 * 3600, urgency: 'high', timeout: 15_000 }));
         sent++;
       } catch (e) {
         if (e.statusCode === 404 || e.statusCode === 410) {

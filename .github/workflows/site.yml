@@ -107,6 +107,8 @@ jobs:
           name: envoi
           path: envoi.bin
           retention-days: 1
+      # Rien ne doit partir avant la publication : les tests ne trouvent plus ce fichier
+      - run: rm -f envoi.bin
       - name: Contrôler l'accès aux notifications
         if: github.event_name == 'push'
         run: node scripts/prevenir.mjs verifier || echo "::warning::Notifications inaccessibles, voir le détail ci-dessus"

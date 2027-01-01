@@ -88,21 +88,30 @@ const recent = (iso: string, today: string, days: number) => {
 export const newsMessages = (news: NewsItem[], today: string): Message[] =>
   news.filter((n) => recent(n.date, today, 3)).map((n) => ({ id: `art|${n.url}`, kind: 'club', title: 'Nouvelle du club', body: n.title, url: n.url }));
 
+/** Heure belge : « 07:05 ». */
+export const clock = (now: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Brussels', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+
 /**
  * Rappels à préparer à cette heure, en Belgique : ceux du jour le matin, ceux du lendemain le soir. Tous les passages de
  * la plage s'en chargent, car GitHub en saute parfois ; un message déjà envoyé ne repart pas.
  */
 export function reminderMoment(now: Date): 'jour' | 'veille' | null {
-  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Brussels', hour: '2-digit', hourCycle: 'h23' }).format(now));
+  const h = Number(clock(now).slice(0, 2));
   if (h >= 7 && h < 11) return 'jour';
   return h >= 19 && h < 22 ? 'veille' : null;
 }
 
-/** Rappels : entraînements du jour (le matin), entraînements et cross du lendemain (le soir). */
-export function reminders(club: ClubInfo, iso: string, when: 'jour' | 'veille'): Message[] {
+/** La nuit, une notification réveille : les résultats attendent le matin. */
+export const isNight = (now: Date) => {
+  const h = Number(clock(now).slice(0, 2));
+  return h >= 22 || h < 7;
+};
+
+/** Rappels : entraînements du jour (le matin, sauf séance commencée à `now`), entraînements et cross du lendemain (le soir). */
+export function reminders(club: ClubInfo, iso: string, when: 'jour' | 'veille', now = '00:00'): Message[] {
   const kind = when === 'jour' ? 'training-day' : 'training-eve';
   const word = when === 'jour' ? 'aujourd’hui' : 'demain';
-  const out: Message[] = trainingsOn(club, iso).map(({ g, x }) => ({
+  const out: Message[] = trainingsOn(club, iso).filter(({ x }) => when === 'veille' || x.from > now).map(({ g, x }) => ({
     id: `ent|${kind}|${iso}|${g.group}|${x.from}`,
     kind,
     title: `Entraînement ${word} · ${hour(x.from)}\u00a0–\u00a0${hour(x.to)}`,

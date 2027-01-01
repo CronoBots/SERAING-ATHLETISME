@@ -55,7 +55,7 @@ async function somethingNew() {
 async function relay() {
   const { calendar } = JSON.parse(readFileSync(new URL('../public/data/club.json', import.meta.url), 'utf8'));
   const end = Date.now() + SHIFT;
-  let reminded = false;
+  let reminded = -1;
   for (;;) {
     const plan = relayPlan(calendar, new Date());
     if (!plan.active) return console.log('Relais : pas de cross aujourd’hui ni demain, arrêt.');
@@ -64,9 +64,10 @@ async function relay() {
         await launch('relais.yml', {});
         return console.log('Relais : passage de témoin.');
       }
-      if (plan.reminder && !reminded) {
+      // Une fois par heure : un passage en panne ou remplacé est rattrapé, un rappel déjà envoyé ne repart pas
+      if (plan.reminder && reminded !== hourOf(new Date())) {
         await launch('site.yml', { relais: 'true', rappel: 'true' });
-        reminded = true;
+        reminded = hourOf(new Date());
         console.log('Relais : rappel de la veille lancé.');
       } else if (plan.results && (await somethingNew())) {
         await launch('site.yml', { relais: 'true' });

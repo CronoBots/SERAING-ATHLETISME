@@ -52,7 +52,7 @@ describe('AB Timing', () => {
     expect(c.events[0].rows[1].club).toBe('SER');
     const now = countsOf(c, 'SER');
     expect(now).toEqual({ races: 2, rows: 4, times: 3, ours: 3 });
-    expect([poorer(now, undefined), poorer(now, now), poorer({ ...now, races: 1 }, now), poorer({ ...now, times: 0 }, now)]).toEqual([false, false, true, true]);
+    expect([poorer(now, undefined), poorer(now, now), poorer({ ...now, races: 1, rows: 3 }, now), poorer({ ...now, times: 0 }, now), poorer({ ...now, races: 1 }, now)]).toEqual([false, false, true, true, false]);
     expect(() => parseCompetition(PAGE.replaceAll('<th>Temps</th>', '<th>Chrono</th>'))).toThrow('colonnes');
   });
 });

@@ -1,6 +1,9 @@
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { lock, unlock } from '../scripts/prevenir.mjs';
+import { lock, patient, unlock } from '../scripts/prevenir.mjs';
 import { type Subscription, athleteKey, messagesFor, newsMessages, reminderMoment, reminders, resultMessages } from '../src/lib/messages.ts';
 import { personId } from '../src/lib/model.ts';
 import { startsOf, trainingsOn } from '../src/lib/trainings.ts';
@@ -76,8 +79,32 @@ describe('Notifications', () => {
     expect(unlock(cipher, file)).toEqual([{ title: 'Léa Fictive' }]);
   });
 
+  it('n’annonce plus une séance déjà commencée', () => {
+    expect(reminders(club, '2027-01-06', 'jour', '06:59')).toHaveLength(reminders(club, '2027-01-06', 'jour').length);
+    expect(reminders(club, '2027-01-06', 'jour', '23:00')).toEqual([]);
+  });
+
+  it('réessaie un envoi après une panne passagère, pas après un refus', async () => {
+    let n = 0;
+    const fails = (statusCode: number | undefined, times: number) => async () => {
+      if (n++ < times) throw Object.assign(new Error('x'), { statusCode });
+      return 'ok';
+    };
+    expect(await patient(fails(503, 2), 0)).toBe('ok');
+    n = 0;
+    expect(await patient(fails(undefined, 1), 0)).toBe('ok');
+    n = 0;
+    await expect(patient(fails(410, 1), 0)).rejects.toThrow();
+    n = 0;
+    await expect(patient(fails(500, 9), 0)).rejects.toThrow();
+    expect(n).toBe(3);
+  });
+
   it('se lance avec Node seul, comme dans le workflow (Vitest accepte des imports que Node refuse)', () => {
-    expect(execFileSync('node', ['--no-warnings', 'scripts/prevenir.mjs', 'envoyer'], { encoding: 'utf8' })).toContain('rien à envoyer');
+    // Dans un dossier vide et sans jeton : jamais le vrai envoi que la relève vient de préparer
+    const { ACTIONS_ID_TOKEN_REQUEST_URL: _url, ACTIONS_ID_TOKEN_REQUEST_TOKEN: _token, ...env } = process.env;
+    const cwd = mkdtempSync(join(tmpdir(), 'sa-'));
+    expect(execFileSync('node', ['--no-warnings', resolve('scripts/prevenir.mjs'), 'envoyer'], { encoding: 'utf8', cwd, env })).toContain('rien à envoyer');
   });
 
   it('n’annonce plus d’entraînement quand les horaires sont périmés', () => {

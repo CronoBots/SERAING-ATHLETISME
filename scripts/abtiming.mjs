@@ -151,8 +151,8 @@ export const countsOf = (comp, code) => {
   const rows = comp.events.flatMap((e) => e.rows);
   return { races: comp.events.length, rows: rows.length, times: rows.filter((r) => r.time != null).length, ours: rows.filter((r) => inClub(r, code)).length };
 };
-/** Nouvelle lecture nettement plus pauvre que la précédente : une course en moins, ou plus de 20 % de lignes, de temps ou d'athlètes du club perdus. */
-export const poorer = (now, before) => !!before && (now.races < before.races || ['rows', 'times', 'ours'].some((k) => now[k] < before[k] * 0.8));
+/** Nouvelle lecture nettement plus pauvre que la précédente : une course en moins avec des lignes perdues (deux courses réunies sont admises), ou plus de 20 % de lignes, de temps ou d'athlètes du club perdus. */
+export const poorer = (now, before) => !!before && ((now.races < before.races && ['rows', 'times', 'ours'].some((k) => now[k] < before[k])) || ['rows', 'times', 'ours'].some((k) => now[k] < before[k] * 0.8));
 
 /** Un athlète du club dans une ligne (individuel) ou une équipe de relais. */
 export const inClub = (row, code) => row.club === code || !!row.members?.some((m) => m.club === code);
